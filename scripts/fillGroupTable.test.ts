@@ -16,6 +16,8 @@ import {
   followChance,
   chanceFor,
   roundOneWinner,
+  BALLOTS_SKEWED,
+  ballotOf,
   otherThought,
   ballotFor,
   flatIdFor,
@@ -574,5 +576,126 @@ describe("the group settles", () => {
     expect(replacedIn(1)).toBe(4);
     expect(replacedIn(2)).toBe(0);
     expect(replacedIn(3)).toBe(0);
+  });
+});
+
+/**
+ * A room that knows what it wants (run 0047).
+ *
+ * The two ballot sets are pooled here by the method in
+ * `_cowork/design/shared-space-method.md`: a first choice is worth 3, a second
+ * 2, a third 1, each resident's numbers are scaled to add up to one, and the
+ * rows are averaged. With one building that average IS the group's split.
+ *
+ * The point of the two sets is what the split looks like. The table's own
+ * ballots are spread, so every kind gets about a fifth and the building app's
+ * split screen has nothing in particular to show. The skewed set gives the
+ * terrace a third and the laundry nearly a third, which is a room with an
+ * opinion.
+ */
+const WEIGHTS = [3, 2, 1];
+const TOTAL = WEIGHTS.reduce((a, b) => a + b, 0);
+
+/** The group's split, as a percentage per kind, oldest rule in the design. */
+function pool(ballots: string[][]): Record<string, number> {
+  const share: Record<string, number> = Object.fromEntries((SHARED as string[]).map((k) => [k, 0]));
+  for (const ballot of ballots) {
+    ballot.slice(0, WEIGHTS.length).forEach((kind, i) => {
+      share[kind] += WEIGHTS[i] / TOTAL;
+    });
+  }
+  for (const kind of SHARED as string[]) share[kind] = (100 * share[kind]) / ballots.length;
+  return share;
+}
+
+const ordered = (share: Record<string, number>) =>
+  Object.entries(share).sort((a, b) => b[1] - a[1]);
+const asLines = (name: string, share: Record<string, number>) =>
+  `${name}: ` + ordered(share).map(([k, v]) => `${k} ${v.toFixed(1)}%`).join(", ");
+
+const evenSplit = pool(voters.map((r) => r.ballot));
+const skewedSplit = pool(voters.map((r) => BALLOTS_SKEWED[r.name] as string[]));
+
+describe("the two ballot sets, pooled", () => {
+  it("prints both splits, so the numbers are in the run's output", () => {
+    // The one place these numbers are read by a person rather than asserted.
+    console.log("  " + asLines("even  ", evenSplit));
+    console.log("  " + asLines("skewed", skewedSplit));
+    expect(Object.keys(evenSplit)).toHaveLength(5);
+  });
+
+  it("gives every kind about a fifth on the table's own ballots", () => {
+    for (const [kind, pct] of Object.entries(evenSplit)) {
+      expect(Math.abs(pct - 20), `${kind} at ${pct.toFixed(1)}%`).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it("puts the terrace first and the laundry second on the skewed ballots", () => {
+    const [first, second] = ordered(skewedSplit);
+    expect(first[0]).toBe("terrace");
+    expect(second[0]).toBe("laundry");
+    // Far enough apart from the rest to read as a decision rather than a wobble.
+    expect(first[1]).toBeGreaterThan(30);
+    expect(second[1]).toBeGreaterThan(25);
+    expect(ordered(skewedSplit)[2][1]).toBeLessThan(20);
+  });
+
+  it("adds up to a hundred, both ways", () => {
+    for (const split of [evenSplit, skewedSplit]) {
+      const total = Object.values(split).reduce((a, b) => a + b, 0);
+      expect(total).toBeCloseTo(100, 6);
+    }
+  });
+});
+
+describe("the skewed ballot set", () => {
+  it("holds a row for every one of the twenty", () => {
+    expect(Object.keys(BALLOTS_SKEWED)).toHaveLength(20);
+    for (const r of voters) expect(BALLOTS_SKEWED[r.name], r.name).toBeDefined();
+  });
+
+  it("is a ranking of all five, in every row", () => {
+    for (const [name, ballot] of Object.entries(BALLOTS_SKEWED)) {
+      expect([...(ballot as string[])].sort(), name).toEqual([...(SHARED as string[])].sort());
+    }
+  });
+
+  it("moves eight rows and leaves twelve exactly as the table has them", () => {
+    const moved = voters.filter((r) => (BALLOTS_SKEWED[r.name] as string[]).join() !== r.ballot.join());
+    expect(moved.map((r) => r.name)).toEqual([
+      "Mina",
+      "Leo",
+      "Karim",
+      "Rosa",
+      "Yuki",
+      "Freya",
+      "Omar",
+      "Greta",
+    ]);
+    // The other twelve are the table's own, so the two sets cannot drift.
+    for (const r of voters.filter((v) => !moved.includes(v))) {
+      expect(BALLOTS_SKEWED[r.name], r.name).toEqual(r.ballot);
+    }
+  });
+
+  it("changes the first three of a moved row and keeps the last two in their order", () => {
+    for (const r of voters) {
+      const skew = BALLOTS_SKEWED[r.name] as string[];
+      if (skew.join() === r.ballot.join()) continue;
+      const tail = skew.slice(3);
+      const wasOrder = tail.map((k) => r.ballot.indexOf(k));
+      expect(wasOrder[0], `${r.name}'s last two keep their order`).toBeLessThan(wasOrder[1]);
+    }
+  });
+
+  it("is what --skewed reaches, and nothing reaches it without the flag", () => {
+    for (const r of voters) {
+      expect(ballotOf(r, false)).toEqual(r.ballot);
+      expect(ballotOf(r, true)).toEqual(BALLOTS_SKEWED[r.name]);
+    }
+    const source = readFileSync(new URL("./fill-group.mjs", import.meta.url), "utf8");
+    expect(source).toContain('const skewed = args.includes("--skewed");');
+    expect(source).toContain("ballotOf(r, skewed)");
+    expect(source).toContain("[--replace] [--skewed]");
   });
 });
