@@ -277,7 +277,7 @@ two landings had drifted: the doors sat at the far right edge in one and
 in the middle in the other, the columns were different widths, and one
 carried a brand and a red rule the other lacked.
 
-LANDING FINGERPRINT sha256 7a21b057379d50f7cc93dd0c79962e6c98449f27a02206d546a06ca755ae6602
+LANDING FINGERPRINT sha256 6465b63889c0e32927f417e4142cdff9b8b23b8be9ece04be589f9ae9835c46d
 That is `landing.html` then `landing.css`, concatenated, with every
 CRLF read as LF, hashed as UTF-8. Each app has a test that computes it
 over its own copy and fails when the two disagree, which is how a copy

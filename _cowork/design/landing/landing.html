@@ -45,11 +45,23 @@
         <!-- Three spans rather than three <br>s: the headline arrives one line
              at a time, and a <br> is not an element a delay can sit on.
              `.landing-title span` is display:block, so the lines break where
-             they read. -->
-        <h1 class="landing-title"><span>Draw the flat</span><span>you want</span><span>to live in.</span></h1>
-        <p class="landing-lead">
+             they read.
+
+             ONE HEADLINE EACH (run 0077). Both apps said "Draw the flat you
+             want to live in", which is the drawing app's own sentence: a
+             resident opens the building app after their flat is already sent,
+             and is told to do the thing they have done. The switch is the same
+             `data-for` the doors use, so the two apps still share one file and
+             one rule. Same three lines, about the same length. -->
+        <h1 class="landing-title" data-for="flat"><span>Draw the flat</span><span>you want</span><span>to live in.</span></h1>
+        <p class="landing-lead" data-for="flat">
           Then the building arranges itself around everybody's flats. You and your
           neighbours decide together how much is shared, and where it goes.
+        </p>
+        <h1 class="landing-title" data-for="building"><span>See the building</span><span>you will</span><span>live in.</span></h1>
+        <p class="landing-lead" data-for="building">
+          Your flat is in, with everybody else's. Say what you wish for, look at the
+          building the group is making, and vote on which one it will be.
         </p>
       </div>
       <div class="landing-doors" id="landing-doors">
