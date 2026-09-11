@@ -167,8 +167,9 @@ export const MESSAGES = [
  * be confused with, and giving the store's own voice a public door is a change
  * to the store, which run 0043 was told not to make.
  */
-export const FILLED_BY = "The app";
-export const FILLED_FOR_A_TEST = "This group was filled for a test, with twenty people who are not real.";
+// FILLED_BY and FILLED_FOR_A_TEST are gone (the building app's run 0082): the
+// fill script no longer says what the group is, because the demo group carries
+// the names of the people in the room and the line read wrongly under them.
 
 /**
  * The four who always change their mind once, on the round's first pair.

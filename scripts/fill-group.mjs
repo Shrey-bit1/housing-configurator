@@ -28,7 +28,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { RESIDENTS, MESSAGES, FILLED_BY, FILLED_FOR_A_TEST, ballotOf, flatIdFor } from "./fillGroupTable.mjs";
+import { RESIDENTS, MESSAGES, ballotOf, flatIdFor } from "./fillGroupTable.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const unitsDir = resolve(here, "..", "public", "units");
@@ -148,11 +148,13 @@ for (const m of MESSAGES) {
   line(`${m.who.padEnd(7)} said`, res.status, JSON.stringify(m.text));
 }
 
-// 5. The group says what it is, as the last write, so a recording cannot be
-//    mistaken for twenty real people. Said by a name, because the store
-//    refuses an empty `who` on this call.
-const saidSo = await call("POST", "/messages", JSON.stringify({ who: FILLED_BY, text: FILLED_FOR_A_TEST }), JSON_H);
-line(`${FILLED_BY.padEnd(7)} said what this group is`, saidSo.status, JSON.stringify(FILLED_FOR_A_TEST));
+// 5. THE GROUP NO LONGER SAYS WHAT IT IS (the building app's run 0082, Shrey's
+//    decision of 11 September). The line "This group was filled for a test,
+//    with twenty people who are not real" was the last write here since run
+//    0043, so a recording could not be mistaken for twenty real people. The
+//    demo group now carries the names of the people in the room, and the line
+//    under their names read wrongly on stage. The chat is the three residents'
+//    lines and nothing else.
 
 // 6. What the room looks like now, from the call the building app polls.
 const after = await call("GET", "");
