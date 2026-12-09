@@ -385,13 +385,15 @@ describe("the rooms by their plain names", () => {
     }
   });
 
-  it("never reaches a file: the export carries the stored name", () => {
-    // `unitExport.ts:238` writes `def.name`, and nothing in this run changed
-    // it. If a display name ever reached it, every flat already in a group
-    // would disagree with every flat saved afterwards.
+  it("never replaces the stored name in a file: the export carries both", () => {
+    // `unitExport.ts` writes `def.name` as the key. If a display name ever
+    // took its place, every flat already in a group would disagree with every
+    // flat saved afterwards. Since 7 Dec 2026 the plain name rides BESIDE it,
+    // as `displayName`, so the building app can show the same words.
     const source = readFileSync(new URL("./unitExport.ts", import.meta.url), "utf8");
     expect(source).toContain("name: def.name");
-    expect(source).not.toContain("roomName");
+    expect(source).toContain("displayName: roomName(def.name)");
+    expect(source).not.toContain(" name: roomName");
     const graph = readFileSync(new URL("./adjacencyGraph.ts", import.meta.url), "utf8");
     expect(graph).toContain("label: def.name");
     expect(graph).not.toContain("roomName");

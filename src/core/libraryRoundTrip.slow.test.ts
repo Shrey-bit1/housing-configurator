@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { FloorManager } from "./floorManager";
 import { buildUnitExport, type DwellingUnitFile } from "./unitExport";
 import { parseProject } from "./projectIO";
+import { roomName } from "./words";
 // The committed seed units, loaded as JSON modules (no node:fs — tsconfig's
 // `src` net has no node types, and the vite pipeline serves the same bytes).
 import flat2Raw from "../../public/units/flat-2-single-storey.json";
@@ -68,7 +69,15 @@ describe("library round trip (real FloorManager)", () => {
       expect(rebuilt.color).toBe(stored.color);
       expect(rebuilt.cellSize).toBe(stored.cellSize);
       expect(rebuilt.northAngle).toBe(stored.northAngle);
-      expect(rebuilt.roomTypes).toEqual(stored.roomTypes);
+      // `displayName` joined the legend after these seeds were written, so the
+      // stored files lack it. Everything else in the legend must match, and the
+      // new field must be exactly what the screen says for the stored name.
+      expect(rebuilt.roomTypes?.map(({ displayName: _d, ...rest }) => rest)).toEqual(
+        stored.roomTypes?.map(({ displayName: _d, ...rest }) => rest),
+      );
+      for (const t of rebuilt.roomTypes ?? []) expect(t.displayName).toBe(roomName(t.name));
+      const small = rebuilt.roomTypes?.find((t) => t.id === "bedroom_small");
+      if (small) expect(small).toMatchObject({ name: "Bedroom — Small", displayName: "Small bedroom" });
 
       // And the embedded save itself: loading and re-serializing reproduces
       // the same sourceProject, so a copy of a copy cannot drift either.

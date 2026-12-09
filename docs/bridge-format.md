@@ -40,7 +40,7 @@ bottom-up-design (`bridgeImport.ts`). The JSON file is the *entire* interface
     }
   ],
   "roomTypes": [                   // OPTIONAL legend for the ids used by cellRooms
-    { "id": "living", "name": "Living Room", "color": "#d32f2f" }
+    { "id": "living", "name": "Living Room", "displayName": "Living room", "color": "#d32f2f" }
   ],
   "sourceProject": { … }           // the full flat-configurator-project JSON, embedded VERBATIM
 }
@@ -234,7 +234,7 @@ the building can show a dwelling **as it was actually configured** — rooms in
 their own colours, partitions where the flat has interior walls — instead of a
 monochrome token.
 
-`roomTypes` is the accompanying top-level legend: `{ id, name, color }` for
+`roomTypes` is the accompanying top-level legend: `{ id, name, displayName, color }` for
 every id any storey uses, sorted by id, colours as `"#rrggbb"`. **Read colours
 from here.** The reader must never keep its own copy of the configurator's
 catalog: one app owns the palette and the other is told, so adding a room
@@ -252,6 +252,58 @@ results. They are written together: `roomTypes` is present iff `cellRooms` is.
 `"stair"` the stair id; `"room"` a real room preset. The exporter derives both
 from one owner lookup per cell and then asserts the agreement, failing the
 export rather than shipping a contradictory file. A reader may rely on it.
+
+### Room names: `name` is the key, `displayName` is what a person reads
+
+Each legend entry carries two names for the same room. `name` is the stored
+preset name (`ModuleDef.name` in `src/core/modules.ts`), for example
+`"Bedroom — Small"`. It is the stable key and it never changes, because every
+flat already sitting in a group carries it. `displayName` is what the flat
+app's screens say for that room, for example `"Small bedroom"`: the palette,
+the selection read-out, the diagram and the layout report all show it.
+
+**A reader shows `displayName` and falls back to `name`.** `displayName` was
+added in December 2026, still at `"version": 1`, so unit files written before
+then (including every seed in `public/units/`) lack it. Never key, match or
+sort on `displayName`; it is words for a person and may be reworded.
+
+The exporter fills `displayName` from `roomName()` in `src/core/words.ts`,
+which reads the `ROOM_NAMES` table there. That table is the source of truth;
+the copy below is for the building app, which should keep the same table so a
+file without `displayName` still reads the same words. A test in
+`src/core/words.test.ts` checks that every preset has a row.
+
+| `id` | `name` (stored, the key) | `displayName` (on screen) |
+|---|---|---|
+| `stair_straight` | `Stair — Straight` | Straight stair |
+| `stair_dogleg` | `Stair — Dogleg` | Dogleg stair |
+| `stair_dogleg_wide` | `Stair — Dogleg, generous` | Generous dogleg stair |
+| `stair_spiral` | `Stair — Spiral` | Spiral stair |
+| `stair_c` | `Stair — C, three flights` | C stair, three flights |
+| `stair` | `Stair (dogleg, retired)` | Dogleg stair, retired |
+| `living` | `Living Room` | Living room |
+| `kitchen` | `Kitchen` | Kitchen |
+| `bedroom_small` | `Bedroom — Small` | Small bedroom |
+| `bedroom_large` | `Bedroom — Large` | Large bedroom |
+| `bathroom_small` | `Bathroom — Small` | Small bathroom |
+| `bathroom_large` | `Bathroom — Large` | Large bathroom |
+| `wc` | `WC — minimal` | Minimal WC |
+| `bathroom_full` | `Bathroom — Full` | Full bathroom |
+| `bathroom_full_compact` | `Bathroom — Full, compact` | Compact full bathroom |
+| `recreation` | `Recreation Room` | Recreation room |
+| `circulation_single` | `Circulation — Single` | Single hall |
+| `circulation_double` | `Circulation — Double` | Double hall |
+| `outdoor_single` | `Outdoor — Single` | Single outdoor space |
+| `outdoor_double` | `Outdoor — Double` | Double outdoor space |
+
+Two more rows name a group rather than a preset. Circulation and outdoor cells
+that touch become ONE node in the adjacency graph, labelled with the preset's
+group, so a reader that labels merged halls or balconies should use these:
+
+| Group label (stored) | On screen |
+|---|---|
+| `Circulation` | Hall |
+| `Outdoor` | Outdoor space |
 
 **Elastic rooms** (Re_Configure's derived expansion) label their GROWN cells
 with the owner's type — the effective occupancy is what exists. The

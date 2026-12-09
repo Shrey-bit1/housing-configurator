@@ -9,6 +9,7 @@ import { computeDwellingGraph, dwellingEntranceId } from "./adjacencyGraph";
 import { serializeProject, type ProjectFile } from "./projectIO";
 import type { Floor } from "./floor";
 import type { FloorManager } from "./floorManager";
+import { roomName } from "./words";
 
 /**
  * `dwelling-unit` v1 export — the flat → building bridge (see
@@ -50,7 +51,14 @@ export type UnitCellKind = "room" | "outdoor" | "circulation" | "stair";
 export interface UnitRoomType {
   /** Module type id (`ModuleDef.type`) — the key `cellRooms` entries use. */
   id: string;
+  /** The stored preset name (`ModuleDef.name`, e.g. "Bedroom — Small"). This is
+   *  the KEY: it never changes, so flats already sitting in a group still read. */
   name: string;
+  /** What a person reads for this room (e.g. "Small bedroom"): `roomName(name)`
+   *  from `src/core/words.ts`, the same words the flat app's screens use. A
+   *  reader shows this and falls back to `name` when it is absent (files
+   *  written before it existed). Never key on it. */
+  displayName: string;
   /** "#rrggbb" — the bottom-up convention (see `color` above). */
   color: string;
 }
@@ -235,7 +243,7 @@ export function buildUnitExport(
   const usedIds = [...new Set(storeys.flatMap((s) => s.cellRooms ?? []))].sort();
   const roomTypes: UnitRoomType[] = usedIds.map((id) => {
     const def = MODULE_DEFS[id];
-    return { id, name: def.name, color: hexColor(def.color) };
+    return { id, name: def.name, displayName: roomName(def.name), color: hexColor(def.color) };
   });
 
   return {
