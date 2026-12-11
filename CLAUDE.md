@@ -9,6 +9,8 @@
   text that is no longer true rather than adding to it, and never write run
   history into it (the reports in `_cowork/` and git keep that). Open
   problems go in PENDING.md, not in PROJECT_STATE.md.
+- Keep PENDING.md, PROJECT_STATE.md and every other standing doc AS SHORT AS
+  POSSIBLE without missing details.
 - Run `tsc` and `npm run build`; report clean or explain.
 - If `rules.ts` changed (rules added/removed/reworded, or a constant retuned),
   note that `docs/rules-reference` needs regeneration — edit
