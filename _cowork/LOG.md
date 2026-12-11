@@ -57,3 +57,4 @@ reports with no originating prompt. See `.claude/bridge/PROTOCOL.md`.
 | 0046 | 2026-09-09 | A slower rise | complete | 0046-a-slower-rise.report.md |
 | 0047 | 2026-09-09 | A room that knows what it wants | complete | 0047-a-room-that-knows-what-it-wants.report.md |
 | A0002 | 2026-12-07 | The unit export carries the plain room name | complete | A0002-unit-export-carries-the-plain-room-name.report.md |
+| 0048 | 2026-12-11 | A clean repo, a short state file, and main.ts in pieces | complete | 0048-a-clean-repo.report.md |

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 
 /**
  * That the bar's step 02 and step 01's forward button wake on the SAME call
@@ -24,7 +24,8 @@ function source(rel: string): string {
   return readFileSync(new URL(rel, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 }
 
-const MAIN = source("./main.ts");
+// main.ts was split into src/app/ in run 0048; the wiring is read across all of it.
+const MAIN = [source("./main.ts"), ...readdirSync(new URL("./app/", import.meta.url)).map((f) => source(`./app/${f}`))].join("\n");
 
 /** The body of `syncStepTabs`, from its signature to the first line that
  *  closes at column 1. */
@@ -110,7 +111,7 @@ describe("what a send does", () => {
   });
 
   it("never asks to replace, because the store decides that by itself", () => {
-    expect(body("runSend")).toContain("publishUnit(doFetch, \"\", session, id, unitName, text, false)");
+    expect(body("runSend")).toContain("publishUnit(doFetch, \"\", appState.session, id, unitName, text, false)");
     expect(MAIN).not.toContain("saveReplaceInput");
     expect(MAIN).not.toContain("takeoverConfirmText");
   });
