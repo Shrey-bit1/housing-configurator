@@ -90,6 +90,58 @@ export const RESIDENTS = [
     cares: ["short walks", "light", "privacy", "shared space", "cost"] },
 ];
 
+
+/**
+ * A SECOND BALLOT SET, for a room that knows what it wants (run 0047).
+ *
+ * `scripts/fill-group.mjs --skewed` fills a group with these orders instead of
+ * the ones in RESIDENTS. Without the flag nothing changes.
+ *
+ * The table's own ballots are spread on purpose, so that pooling them by the
+ * method in `_cowork/design/shared-space-method.md` gives every kind of space
+ * about a fifth of the budget. That is the right default: a group with no
+ * shared view should not appear to have one. It also means the building app's
+ * split screen has nothing to show, because five bars of a fifth each is a
+ * picture of nothing in particular.
+ *
+ * These eight rows put terrace and laundry first, and pooling them gives
+ * terrace about a third and laundry a little under a third. A demo can then
+ * show a group that wants a roof terrace and somewhere to do the washing,
+ * which is a room with an opinion.
+ *
+ * Twelve rows are the table's own, byte for byte, and eight are moved. The
+ * eight keep the two kinds they did not name in the order they already had, so
+ * the change is the first three and nothing else.
+ * `scripts/fillGroupTable.test.ts` pools both sets and checks the shares, and
+ * checks the twelve against RESIDENTS so the two cannot drift apart.
+ */
+export const BALLOTS_SKEWED = {
+  Ana:      ["hall", "terrace", "laundry", "lounge", "social"],
+  Bruno:    ["terrace", "lounge", "hall", "social", "laundry"],
+  Mina:     ["social", "terrace", "laundry", "hall", "lounge"],   // moved
+  Leo:      ["terrace", "laundry", "lounge", "social", "hall"],   // moved
+  Sofia:    ["laundry", "hall", "lounge", "terrace", "social"],
+  Tomas:    ["hall", "social", "terrace", "lounge", "laundry"],
+  Nadia:    ["terrace", "hall", "laundry", "social", "lounge"],
+  Karim:    ["laundry", "terrace", "lounge", "social", "hall"],   // moved
+  Elin:     ["social", "laundry", "lounge", "terrace", "hall"],
+  Pavel:    ["laundry", "terrace", "hall", "lounge", "social"],
+  Rosa:     ["terrace", "hall", "laundry", "lounge", "social"],   // moved
+  Jonas:    ["terrace", "social", "laundry", "hall", "lounge"],
+  Yuki:     ["terrace", "laundry", "lounge", "hall", "social"],   // moved
+  Milos:    ["social", "terrace", "lounge", "laundry", "hall"],
+  Freya:    ["laundry", "terrace", "hall", "lounge", "social"],   // moved
+  Idris:    ["hall", "laundry", "terrace", "lounge", "social"],
+  Lena:     ["terrace", "laundry", "social", "lounge", "hall"],
+  Omar:     ["terrace", "laundry", "lounge", "hall", "social"],   // moved
+  Greta:    ["laundry", "terrace", "social", "lounge", "hall"],   // moved
+  Viktor:   ["laundry", "social", "terrace", "hall", "lounge"],
+};
+
+/** The ballot this resident casts, from whichever set is in use. */
+export function ballotOf(person, skewed = false) {
+  return skewed ? BALLOTS_SKEWED[person.name] ?? person.ballot : person.ballot;
+}
 /** So the room is not silent when somebody walks into it. */
 export const MESSAGES = [
   { who: "Ana", text: "I put the terrace on the south side, shout if that is wrong for anyone." },
@@ -115,8 +167,9 @@ export const MESSAGES = [
  * be confused with, and giving the store's own voice a public door is a change
  * to the store, which run 0043 was told not to make.
  */
-export const FILLED_BY = "The app";
-export const FILLED_FOR_A_TEST = "This group was filled for a test, with twenty people who are not real.";
+// FILLED_BY and FILLED_FOR_A_TEST are gone (the building app's run 0082): the
+// fill script no longer says what the group is, because the demo group carries
+// the names of the people in the room and the line read wrongly under them.
 
 /**
  * The four who always change their mind once, on the round's first pair.

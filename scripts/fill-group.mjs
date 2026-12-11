@@ -28,17 +28,22 @@
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { RESIDENTS, MESSAGES, FILLED_BY, FILLED_FOR_A_TEST, flatIdFor } from "./fillGroupTable.mjs";
+import { RESIDENTS, MESSAGES, ballotOf, flatIdFor } from "./fillGroupTable.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const unitsDir = resolve(here, "..", "public", "units");
 
 const args = process.argv.slice(2);
 const replace = args.includes("--replace");
+// A room that knows what it wants (run 0047). With the flag the twenty cast
+// the ballots in BALLOTS_SKEWED, which pool to a third for the terrace and
+// nearly a third for the laundry. Without it nothing changes, and the pooled
+// split is about a fifth each.
+const skewed = args.includes("--skewed");
 const [base0, code] = args.filter((a) => !a.startsWith("--"));
 const base = (base0 ?? "").replace(/\/$/, "");
 if (!base || !code) {
-  console.error("usage: node scripts/fill-group.mjs <store-url> <group-code> [--replace]");
+  console.error("usage: node scripts/fill-group.mjs <store-url> <group-code> [--replace] [--skewed]");
   process.exitCode = 2;
 }
 
@@ -84,7 +89,7 @@ const wishesOf = (w) =>
  * over the top of them.
  */
 async function main() {
-console.log(`filling "${code}" at ${base} with ${RESIDENTS.length} residents`);
+console.log(`filling "${code}" at ${base} with ${RESIDENTS.length} residents${skewed ? ", who want a terrace and a laundry" : ""}`);
 
 // 1. Is there anything here already? A group with flats in it is a live room,
 //    and twenty publishes would trample it.
@@ -127,13 +132,13 @@ for (const r of RESIDENTS) {
   const answers = await call(
     "PUT",
     `/residents/${encodeURIComponent(r.name)}`,
-    JSON.stringify({ shareM2: r.shareM2, extraM2: r.extraM2, ballot: r.ballot, wishes: r.wishes }),
+    JSON.stringify({ shareM2: r.shareM2, extraM2: r.extraM2, ballot: ballotOf(r, skewed), wishes: r.wishes }),
     JSON_H
   );
   line(
     `${" ".repeat(7)} its answers${" ".repeat(21)}`,
     answers.status,
-    `${r.shareM2}+${r.extraM2} m², ${r.ballot[0]} first, wishes ${wishesOf(r.wishes)}`
+    `${r.shareM2}+${r.extraM2} m², ${ballotOf(r, skewed)[0]} first, wishes ${wishesOf(r.wishes)}`
   );
 }
 
@@ -143,11 +148,13 @@ for (const m of MESSAGES) {
   line(`${m.who.padEnd(7)} said`, res.status, JSON.stringify(m.text));
 }
 
-// 5. The group says what it is, as the last write, so a recording cannot be
-//    mistaken for twenty real people. Said by a name, because the store
-//    refuses an empty `who` on this call.
-const saidSo = await call("POST", "/messages", JSON.stringify({ who: FILLED_BY, text: FILLED_FOR_A_TEST }), JSON_H);
-line(`${FILLED_BY.padEnd(7)} said what this group is`, saidSo.status, JSON.stringify(FILLED_FOR_A_TEST));
+// 5. THE GROUP NO LONGER SAYS WHAT IT IS (the building app's run 0082, Shrey's
+//    decision of 11 September). The line "This group was filled for a test,
+//    with twenty people who are not real" was the last write here since run
+//    0043, so a recording could not be mistaken for twenty real people. The
+//    demo group now carries the names of the people in the room, and the line
+//    under their names read wrongly on stage. The chat is the three residents'
+//    lines and nothing else.
 
 // 6. What the room looks like now, from the call the building app polls.
 const after = await call("GET", "");
