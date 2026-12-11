@@ -58,3 +58,4 @@ reports with no originating prompt. See `.claude/bridge/PROTOCOL.md`.
 | 0047 | 2026-09-09 | A room that knows what it wants | complete | 0047-a-room-that-knows-what-it-wants.report.md |
 | A0002 | 2026-12-07 | The unit export carries the plain room name | complete | A0002-unit-export-carries-the-plain-room-name.report.md |
 | 0048 | 2026-12-11 | A clean repo, a short state file, and main.ts in pieces | complete | 0048-a-clean-repo.report.md |
+| 0049 | 2026-12-11 | Old tests out, the dev hook ready for a browser suite | complete | 0049-old-tests-out-dev-hook-ready.report.md |
