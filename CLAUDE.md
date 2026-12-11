@@ -4,8 +4,11 @@
 - Read PROJECT_STATE.md first to orient on architecture, data structures, and conventions.
 
 ## After completing any feature or bug fix
-- Update PROJECT_STATE.md to reflect the change BEFORE reporting back.
-  Keep it reference-style and accurate to the actual code (read files, don't recall).
+- Update PROJECT_STATE.md BEFORE reporting back, so it stays current with
+  the code (read files, don't recall). Keep it at most 200 lines: replace the
+  text that is no longer true rather than adding to it, and never write run
+  history into it (the reports in `_cowork/` and git keep that). Open
+  problems go in PENDING.md, not in PROJECT_STATE.md.
 - Run `tsc` and `npm run build`; report clean or explain.
 - If `rules.ts` changed (rules added/removed/reworded, or a constant retuned),
   note that `docs/rules-reference` needs regeneration — edit
