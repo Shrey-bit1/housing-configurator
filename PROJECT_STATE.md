@@ -5149,6 +5149,17 @@ its name, so the report said "Circulation" where the palette said "Single
 hall". Run 0043's finishing pass found that on screen.
 `_cowork/design/room-names.md` holds the same table for the building app.
 
+**The unit export carries the plain name too (7 Dec 2026, ad-hoc).** Each
+`roomTypes` entry built at `src/core/unitExport.ts` (`UnitRoomType`) is now
+`{ id, name, displayName, color }`, with `displayName = roomName(def.name)`.
+`name` is still the stored key and unchanged, so no flat in a group breaks;
+`displayName` is optional for a reader, who falls back to `name`. The seed
+units in `public/units/` were not rewritten and lack the field, so
+`src/core/libraryRoundTrip.slow.test.ts` compares the legend without it and
+checks the rebuilt `displayName` against `roomName()`. The reader-facing table
+(ids, stored names, display names, and the two group labels) is in
+`docs/bridge-format.md` under "Room names".
+
 **A filled group now says so.** The last write of
 `scripts/fill-group.mjs` is one line: "This group was filled for a test, with
 twenty people who are not real." A filled group is otherwise indistinguishable

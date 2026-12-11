@@ -16,7 +16,13 @@ how a person says it.
 
 The table maps a stored name to a display name. Read it with the stored name as
 the fallback, so a preset added later shows something rather than nothing.
-Never write a display name into a file.
+Never write a display name in place of a stored one.
+
+Amended 7 December 2026: the unit export now carries both. Every `roomTypes`
+entry has `name` (stored, the key) and `displayName` (this table's answer),
+so the building app can show "Small bedroom" straight from the file. Files
+written before then have no `displayName`; read them through this table. The
+reader-facing copy is in `docs/bridge-format.md` under "Room names".
 
 | Stored | On screen |
 |---|---|

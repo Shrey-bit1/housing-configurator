@@ -551,6 +551,12 @@ export function privacyGradient(publicMean: string, bedroomMean: string): string
 // This absorbs the one-line rename `paletteName` did in `src/ui/palette.ts`
 // before this run, which turned Circulation into Hall on the palette alone.
 // Every screen now reads the same word.
+//
+// Since December 2026 the unit export also carries this table's answer:
+// `src/core/unitExport.ts` writes `displayName: roomName(def.name)` beside the
+// stored `name` in every `roomTypes` entry, so the building app can show the
+// same words without its own copy. `name` stays the key. The table is
+// documented for readers in `docs/bridge-format.md` ("Room names").
 
 export const ROOM_NAMES: Record<string, string> = {
   "Stair — Straight": "Straight stair",
