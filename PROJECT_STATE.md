@@ -33,15 +33,21 @@ prepended to `PATH` (the `.claude/*.cmd` launchers do this).
 | `npm run dev` | `netlify dev`: app on 8888, Vite behind it on 5173, store at `/api/session/*` |
 | `npm run dev:vite` | Vite alone on 5173: the editor works, the store does not |
 | `npm run build` | `tsc` then `vite build` into `dist/` |
-| `npm test` | fast suite (Vitest, no DOM, no three.js render layer) |
-| `npm run test:slow` | `*.slow.test.ts` only (`vitest.slow.config.ts`); loads three.js |
+
+No tests in this repo. The browser suite (Playwright) lives in
+`bottom-up-design/tests/` and drives this app through `window.__app`.
 
 Dev-only helpers (behind `import.meta.env.DEV`, so none ship):
 
 - `?project=<file>` opens a project at start; a bare name resolves against
   `testflats/` (`src/app/devLoader.ts`).
-- `window.__app` exposes `floors`, the camera, plan mode, `buildUnit`,
-  `capture` and `capturePreview` for scripted checks (`src/app/devLoader.ts`).
+- `window.__app` (`src/app/devLoader.ts`) for browser tests and scripted
+  checks: `ready` (nothing in flight, two frames since the last input or
+  finished work), `summary()` (per-floor room counts, doors, entrances; rule
+  counts and failed ids; phase, send state, group), `fixCamera("axo"|"plan")`,
+  `setAnimations(false)` (CSS, orbit damping, scene tweens via
+  `instantMotion`, read in `render.ts`); also `floors`, the camera, plan
+  mode, `buildUnit`, `capture`, `capturePreview`, `loadAndCapturePreview`.
 - Middleware in `vite.config.ts`: `/__capture` writes a PNG to `captures/`;
   `/__library/save|rename|delete|preview` write the library in `public/units/`.
 
@@ -50,7 +56,7 @@ Dev-only helpers (behind `import.meta.env.DEV`, so none ship):
 `scripts/` (run with `node` against a running `npm run dev`): `gen-flat.mjs`
 (a flat from a room graph; arithmetic in `flatLayout.ts`), `fill-group.mjs`
 (twenty residents into one group; table in `fillGroupTable.mjs`),
-`vote-group.mjs` (the twenty vote), `store-roundtrip.mjs` (store calls end to end).
+`vote-group.mjs` (the twenty vote).
 
 ## File map
 
@@ -163,8 +169,7 @@ Other formats:
   (`src/app/state.ts`), since an import cannot be assigned; otherwise a plain
   `let` in its own file.
 - Line endings: LF in git, CRLF on Windows disk (`.gitattributes`).
-- Tests: anything loading three.js goes in a `*.slow.test.ts` to keep the fast
-  suite fast. A known defect is `it.fails` beside a test that measures it.
+- Tests: guidelines in `bottom-up-design/tests/README.md`.
 - After a `rules.ts` change, regenerate `docs/rules-reference.html` and its PDF
   (`python docs/build-pdf.py ...`).
 
@@ -177,5 +182,5 @@ and never deleted.
 
 ## Known gaps
 
-See `PENDING.md`: french windows missing from the unit export; tests thin
-around the editor and undo, without written guidelines; 2 fast tests red on main.
+See `PENDING.md`: french windows missing from the unit export; no tests until
+the browser suite lands in `bottom-up-design/tests/`.

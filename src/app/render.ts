@@ -7,6 +7,7 @@ import { ghost } from "./interaction";
 import { graphView } from "./views";
 import { updateNorthBadge } from "./compass";
 import { syncDropHint } from "./figures";
+import { instantMotion } from "./devLoader";
 
 // ---- Resize handling ----
 const resizeObserver = new ResizeObserver(() => ctx.handleResize());
@@ -24,7 +25,7 @@ export function animate(): void {
   const now = performance.now();
   // Clamp the delta: a backgrounded tab resumes with a delta of seconds, and an
   // unclamped one would teleport every tween to its destination in one frame.
-  const dt = Math.min(0.1, (now - lastFrameMs) / 1000);
+  const dt = instantMotion ? 1e6 : Math.min(0.1, (now - lastFrameMs) / 1000);
   lastFrameMs = now;
   if (graphView.visible) {
     // In diagram mode: skip the 3D render, drive the bubble diagram instead.

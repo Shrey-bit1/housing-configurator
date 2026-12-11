@@ -270,8 +270,7 @@ sort on `displayName`; it is words for a person and may be reworded.
 The exporter fills `displayName` from `roomName()` in `src/core/words.ts`,
 which reads the `ROOM_NAMES` table there. That table is the source of truth;
 the copy below is for the building app, which should keep the same table so a
-file without `displayName` still reads the same words. A test in
-`src/core/words.test.ts` checks that every preset has a row.
+file without `displayName` still reads the same words.
 
 | `id` | `name` (stored, the key) | `displayName` (on screen) |
 |---|---|---|

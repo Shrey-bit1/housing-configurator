@@ -27,7 +27,7 @@
 - walls are true-height geometry; stairs are the only scale-stretched element.
 - Rules are data in RULES (rules.ts); reference type categories via ctx.is.*,
   not hardcoded room-type lists.
-- Every new mutating action (anything that changes placement/entrance/floor source-of-truth) must call commitHistory after committing, and must be verified undoable in testing.
+- Every new mutating action (placement/entrance/floor source-of-truth) calls commitHistory. Tests: follow `bottom-up-design/tests/README.md`.
 
 ## Cowork bridge
 

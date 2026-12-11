@@ -3,12 +3,21 @@ import { showToast } from "../ui/toast";
 import { type ProjectFile } from "../core/projectIO";
 import { buildUnitExport } from "../core/unitExport";
 import { canvas } from "./dom";
-import { camera, controls, floors, renderer, scene } from "./scene";
+import { camera, controls, ctx, floors, renderer, scene } from "./scene";
 import { renderSidebar } from "./sidebar";
 import { enterPlanMode, exitPlanMode, planMode } from "./views";
 import { syncNorthUI } from "./compass";
 import { captureFlatPreview } from "./preview";
 import { readAndImport } from "./results";
+import { computeDwellingGraph } from "../core/adjacencyGraph";
+import { validate } from "../core/rules";
+import { appState } from "./state";
+import { phase } from "./figures";
+
+/** Dev hook switch, read by the render loop (`src/app/render.ts`): when true
+ *  every tween lands on the frame it starts. Only `__app.setAnimations`
+ *  changes it, so it is always false outside a dev server. */
+export let instantMotion = false;
 
 // ---- Dev-only `?project=` loader ------------------------------------------
 // Opens the app with a project already loaded, so a fixture can be examined
@@ -25,8 +34,92 @@ if (import.meta.env.DEV) {
   // this makes their result scriptable too: span widths, marker positions, view
   // toggles and mesh visibility are all questions a picture answers badly.
   // Same `import.meta.env.DEV` gate, so it is dropped from a production build.
+  // ---- Settling, for the ready flag ----
+  // Work in flight: every `fetch` (the store, the library, `?project=`) and
+  // every file import. `quietFrames` counts rendered frames since the last
+  // input event or finished piece of work; ready needs two, so the frame that
+  // shows the result has been drawn.
+  let busy = 0;
+  let quietFrames = 0;
+  const touch = () => { quietFrames = 0; };
+  const track = <T,>(p: Promise<T>): Promise<T> => {
+    busy++;
+    touch();
+    return p.finally(() => { busy--; touch(); });
+  };
+  const realFetch = window.fetch.bind(window);
+  window.fetch = (...args: Parameters<typeof fetch>) => track(realFetch(...args));
+  for (const type of ["pointerdown", "pointerup", "keydown", "keyup", "click", "drop", "change", "wheel"])
+    window.addEventListener(type, touch, true);
+  const countFrame = () => { quietFrames++; requestAnimationFrame(countFrame); };
+  requestAnimationFrame(countFrame);
+  const isReady = () => busy === 0 && quietFrames >= 2;
+
+  // Animations off: CSS animations and transitions, orbit damping, and the
+  // scene tweens (`instantMotion`). The style tag is added and removed whole.
+  const noMotionCss = document.createElement("style");
+  noMotionCss.textContent =
+    "*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}";
+
   (window as unknown as { __app: unknown }).__app = {
     floors, camera, scene, controls, renderer,
+    /** True once nothing is in flight (no fetch, no import) and two frames
+     *  have rendered since the last input or finished work. A test waits on
+     *  it rather than a fixed time. */
+    get ready(): boolean {
+      return isReady();
+    },
+    /** A short summary of the flat and the app around it, for a test to
+     *  compare against expected values. Rules are computed fresh through the
+     *  same `validate` the check chip uses; the report panel is untouched. */
+    summary() {
+      const graph = computeDwellingGraph(floors.floors);
+      const violations = validate(graph, floors.orientationPreference);
+      const count = (sev: string) => violations.filter((v) => v.severity === sev).length;
+      return {
+        ready: isReady(),
+        phase,
+        send: appState.sendState,
+        group: appState.session?.code || null,
+        floors: floors.floors.map((f) => {
+          const rooms: Record<string, number> = {};
+          for (const inst of f.store.instances.values())
+            rooms[inst.def.type] = (rooms[inst.def.type] ?? 0) + 1;
+          return {
+            rooms: Object.fromEntries(Object.entries(rooms).sort(([a], [b]) => a.localeCompare(b))),
+            doors: f.doors.length,
+            entrances: f.entrances.length,
+          };
+        }),
+        rules: {
+          hard: count("hard"),
+          soft: count("soft"),
+          note: count("note"),
+          failed: [...new Set(violations.map((v) => v.ruleId))].sort(),
+        },
+      };
+    },
+    /** One fixed view for screenshots: the bubble diagram closed, the camera
+     *  framed on the flat at the default axonometric angle (or straight down
+     *  for "plan"), zoom 1. Through the app's own plan-mode switch, which
+     *  closes the diagram and reframes both ways. The same flat in the same
+     *  window gives the same view. */
+    fixCamera(view: "axo" | "plan" = "axo") {
+      enterPlanMode();
+      if (view === "axo") exitPlanMode();
+      else ctx.frameBox(floors.contentBox(), "top");
+      touch();
+    },
+    /** `setAnimations(false)` turns animation off until the page reloads or
+     *  `setAnimations(true)`: CSS animations and transitions, orbit damping,
+     *  and the scene tweens (they land on the frame they start). */
+    setAnimations(on: boolean) {
+      instantMotion = !on;
+      controls.enableDamping = on;
+      if (on) noMotionCss.remove();
+      else document.head.appendChild(noMotionCss);
+      touch();
+    },
     enterPlanMode, exitPlanMode, isPlanMode: () => planMode,
     /** Render one frame and write the canvas to `captures/<name>` through the
      *  dev server's capture sink (vite.config.ts). The render has to happen in
@@ -70,12 +163,14 @@ if (import.meta.env.DEV) {
   const wanted = new URLSearchParams(location.search).get("project");
   if (wanted) {
     const url = wanted.includes("/") ? wanted : `/testflats/${wanted}`;
-    fetch(url)
-      .then((r) => {
-        if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
-        return r.blob();
-      })
-      .then((blob) => readAndImport(new File([blob], url.split("/").pop() ?? "project.json")))
-      .catch((err) => showToast("error", `?project= could not load ${url}: ${err.message}`));
+    track(
+      fetch(url)
+        .then((r) => {
+          if (!r.ok) throw new Error(`${r.status} ${r.statusText}`);
+          return r.blob();
+        })
+        .then((blob) => readAndImport(new File([blob], url.split("/").pop() ?? "project.json")))
+        .catch((err) => showToast("error", `?project= could not load ${url}: ${err.message}`)),
+    );
   }
 }

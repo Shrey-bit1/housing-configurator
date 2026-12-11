@@ -34,8 +34,7 @@ suffix on collision: a second save under an already-used name gets `<slug>-2`,
 then `<slug>-3`, and so on. Two saves under one display name therefore
 coexist as two entries and two file pairs; nothing is ever overwritten. The
 implementation is `slugifyUnitName` / `assignUnitId` in `src/library/ids.ts`,
-shared by the dev save endpoint and the production download fallback, and
-pinned by `src/library/ids.test.ts`.
+shared by the dev save endpoint and the production download fallback.
 
 ## The manifest — `units/index.json`
 
@@ -67,8 +66,7 @@ decimals. It is a gross figure for card display, not a net habitable area.
 The parser/validator is `parseUnitLibraryIndex` in `src/library/manifest.ts`:
 it checks the discriminator, every field's type and pattern, the `<id>.json` /
 `<id>.jpg` naming rule, and id uniqueness, and throws naming the first
-offending entry. The committed manifest is validated by
-`src/library/manifest.test.ts` through the same parser.
+offending entry.
 
 ## Names and numbers
 

@@ -363,17 +363,27 @@ export function importProjectText(text: string): boolean {
   return true;
 }
 
-export function readAndImport(file: File): void {
-  const reader = new FileReader();
-  reader.onload = () => {
-    // A file opened FROM the landing dismisses it, and only once something
-    // actually loaded: a file that fails to parse, or a replace-confirm the
-    // resident declines, leaves them on the landing with their doors rather
-    // than dropping them into an editor they did not ask for (run 0027).
-    if (importProjectText(String(reader.result ?? ""))) hideLanding();
-  };
-  reader.onerror = () => showToast("error", W.COULD_NOT_READ_FILE);
-  reader.readAsText(file);
+/** Resolves once the file has been read and the import has finished (true
+ *  when a project loaded). Callers in the app ignore it; the dev hook's ready
+ *  flag waits on it (`src/app/devLoader.ts`). */
+export function readAndImport(file: File): Promise<boolean> {
+  return new Promise((done) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      // A file opened FROM the landing dismisses it, and only once something
+      // actually loaded: a file that fails to parse, or a replace-confirm the
+      // resident declines, leaves them on the landing with their doors rather
+      // than dropping them into an editor they did not ask for (run 0027).
+      const loaded = importProjectText(String(reader.result ?? ""));
+      if (loaded) hideLanding();
+      done(loaded);
+    };
+    reader.onerror = () => {
+      showToast("error", W.COULD_NOT_READ_FILE);
+      done(false);
+    };
+    reader.readAsText(file);
+  });
 }
 
 // Hidden native file picker, driven by the sidebar's Import button.

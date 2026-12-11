@@ -184,6 +184,11 @@ straight from the URL, for example `http://localhost:5173/?project=flat-1-two-st
 a bare name resolves against `testflats/`. It goes through the same import path as the
 button and is stripped from production builds.
 
+Tests live in the other repo, `bottom-up-design/tests/` (Playwright, both apps through
+their dev servers). They drive this app through the dev-only `window.__app` hook in
+`src/app/devLoader.ts`: a ready flag, a state summary, a fixed camera and an animation
+switch.
+
 ## Run locally
 
 Requires Node.js (18+).

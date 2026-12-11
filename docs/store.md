@@ -9,9 +9,7 @@ apps can reach: the flat configurator publishes to it, the building
 configurator polls it and writes its runs back.
 
 This document is the store's source of truth. The handler is
-`src/session/store.ts`, its Netlify entry is `netlify/functions/session.mts`,
-`src/session/store.test.ts` pins the contract without a live Netlify, and
-`scripts/store-roundtrip.mjs` drives every call against a running one.
+`src/session/store.ts` and its Netlify entry is `netlify/functions/session.mts`.
 
 The `dwelling-unit` format is untouched. The store carries the published
 file **byte for byte** and reads it only to compute a summary. Nothing in this
