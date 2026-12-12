@@ -63,3 +63,4 @@ reports with no originating prompt. See `.claude/bridge/PROTOCOL.md`.
 | 0051 | 2026-12-12 | Start-up in one place | complete | 0051-start-up-in-one-place.report.md |
 | 0052 | 2026-12-12 | Placed rooms are data | complete | 0052-placed-rooms-are-data.report.md |
 | 0053 | 2026-12-12 | A floor is data | complete | 0053-a-floor-is-data.report.md |
+| 0054 | 2026-12-12 | The flat and its scene | complete | 0054-the-flat-and-its-scene.report.md |
