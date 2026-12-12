@@ -3,7 +3,7 @@ import { ModuleStore } from "./store";
 import type { Entrance } from "./entrance";
 import { doorId, doorOverlaps, nextSwing, type Door, type DoorSwing } from "./door";
 import { edgeKey, SIDE_DELTA, type Side } from "./exteriorEdges";
-import type { GlazingStat } from "./windows";
+import type { GlazingStat, WindowVariant } from "./windows";
 import type { SemiExteriorPlan } from "./semiExterior";
 
 /** What changed on a floor outside its {@link ModuleStore}, as told to
@@ -30,18 +30,24 @@ export class Floor {
 
   /** Authored interior doors bound to shared interior edges (any floor). Doors
    *  gate reachability (see adjacencyGraph.ts / rules.ts) and are serialized;
-   *  stale ones are auto-removed by the FloorManager on layout change. */
+   *  stale ones are auto-removed by the {@link Flat} on layout change. */
   readonly doors: Door[] = [];
 
-  /** Derived glazing achieved-vs-target per ROOM instance id, recomputed on
-   *  every wall rebuild by the FloorManager (windows ride the wall pass). Read
-   *  by the adjacency graph to expose on room nodes for the W1 rule. Not
-   *  serialized (windows are derived). */
+  /** Derived glazing achieved-vs-target per ROOM instance id, recomputed by
+   *  the {@link Flat}'s window pass on every layout, entrance, door or north
+   *  change. Read by the adjacency graph to expose on room nodes for the W1
+   *  rule. Not serialized (windows are derived). */
   readonly windowStats = new Map<string, GlazingStat>();
+
+  /** Derived windowed edges per ROOM instance id (ABSOLUTE edge key → variant),
+   *  from the same window pass as {@link windowStats}. Kept so the flat's
+   *  scene can cut them into the walls without running the window generator a
+   *  second time. Not serialized. */
+  readonly windowEdges = new Map<string, Map<string, WindowVariant>>();
 
   /** DERIVED effective footprints (core/expansion.ts): every non-furniture
    *  instance id → its effective ABSOLUTE cells (elastic = seed + claimed;
-   *  fixed = seed). Recomputed by the FloorManager on every layout change;
+   *  fixed = seed). Recomputed by the {@link Flat} on every layout change;
    *  never serialized. Consumers fall back to the raw seed footprint when an
    *  id is absent (e.g. mid-construction, before the first derive pass). */
   readonly effectiveCells = new Map<string, Cell[]>();
@@ -50,7 +56,7 @@ export class Floor {
   /** DERIVED semi-exterior plan (core/semiExterior.ts): which room edges carry
    *  a french window onto a qualifying balcony, which boundaries block new
    *  doors, which room↔outdoor pairs get a doorless ACCESS edge, and the
-   *  open-sky test. Recomputed by the FloorManager on every layout change,
+   *  open-sky test. Recomputed by the {@link Flat} on every layout change,
    *  never serialized. Undefined only before the first derive pass. */
   semiExterior?: SemiExteriorPlan;
 
@@ -214,7 +220,7 @@ export class Floor {
     return true;
   }
 
-  /** Tell listeners the doors changed in place (the FloorManager fills in
+  /** Tell listeners the doors changed in place (the {@link Flat} fills in
    *  default swings directly on the door objects). */
   doorsChanged(): void {
     this.changed({ kind: "doors" });

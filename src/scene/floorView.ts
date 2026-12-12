@@ -31,7 +31,7 @@ const EDGE_COLOR = 0x1a1a1a;
  *
  * Follows the floor: the rooms through {@link RoomsView} (`store.subscribe`),
  * entrances, doors and holes through `floor.subscribe`. Cluster shells and
- * seed outlines are rebuilt by the FloorManager's wall pass.
+ * seed outlines are rebuilt by the FlatView's wall pass.
  */
 export class FloorView {
   readonly group = new THREE.Group();
@@ -140,7 +140,7 @@ export class FloorView {
   /** Re-derive the entrance markers against current occupancy. The leaf's
    *  second cell is derived, so a room placed beside an entrance would
    *  otherwise leave the door drawn across a party wall until the next reload.
-   *  Called from the FloorManager's shell rebuild, alongside the walls whose
+   *  Called from the FlatView's shell rebuild, alongside the walls whose
    *  occupancy it reads. No-op when this floor has no entrances. */
   refreshEntranceMarkers(): void {
     if (this.floor.entrances.length === 0) return;

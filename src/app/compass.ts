@@ -4,7 +4,7 @@ import { setCutawayEnabled } from "../scene/cutaway";
 import { createCompassDial } from "../ui/compassDial";
 import * as W from "../core/words";
 import { compassValue, cutawayToggle, northBadgeRot } from "./dom";
-import { camera, commitHistory, floors } from "./scene";
+import { camera, commitHistory, flat, flatView } from "./scene";
 import { syncDisplaySummary } from "./views";
 import { clearValidation } from "./validation";
 
@@ -19,11 +19,11 @@ let displayNorthAngle = 0;
 let compassDial: ReturnType<typeof createCompassDial>;
 
 /** Re-sync the dial + live badge angle to the model's north (after load/undo,
- *  which set `floors.northAngle` through the rebuild path). */
+ *  which set `flat.northAngle` through the rebuild path). */
 export function syncNorthUI(): void {
-  displayNorthAngle = floors.northAngle;
-  compassDial.setAngle(floors.northAngle);
-  compassValue.textContent = W.compassValue(Math.round(floors.northAngle));
+  displayNorthAngle = flat.northAngle;
+  compassDial.setAngle(flat.northAngle);
+  compassValue.textContent = W.compassValue(Math.round(flat.northAngle));
 }
 
 /** Rotate the north badge to point at TRUE north on screen: project the world
@@ -57,34 +57,34 @@ export let seedsOn = false;
 // "Structure" toggle (default OFF): renders the FIXED layer as built — wet
 // rooms and stairs whole — and drops every other space to a bare plate. Pure
 // view state: never serialized, untouched by undo/load; survives rebuilds
-// (FloorManager re-applies it).
+// (FlatView re-applies it).
 //
 // "Interface view" toggle (default OFF): shows only the binding level of a unit
 // — perimeter with its glazing, wet cells, stair, balconies, entrance — and
 // reduces everything else to one open plate. Same guarantees.
 //
-// The two are MUTUALLY EXCLUSIVE in the FloorManager (they express a stripped
+// The two are MUTUALLY EXCLUSIVE in the FlatView (they express a stripped
 // room through the same `baseColor` slot), so turning one on turns the other
 // off in the model; syncButtons re-reads the model rather than tracking the
 // pair here, which is what keeps the two buttons from disagreeing with it.
 let structureToggle: HTMLButtonElement;
 let interfaceToggle: HTMLButtonElement;
 function syncViewToggles(): void {
-  structureToggle.classList.toggle("active", floors.structureViewOn);
-  interfaceToggle.classList.toggle("active", floors.interfaceViewOn);
+  structureToggle.classList.toggle("active", flatView.structureViewOn);
+  interfaceToggle.classList.toggle("active", flatView.interfaceViewOn);
   syncDisplaySummary();
 }
 
 /** Create the compass dial, and wire the four Display toggles. */
 export function initCompass(): void {
-  displayNorthAngle = floors.northAngle;
+  displayNorthAngle = flat.northAngle;
   compassDial = createCompassDial({
     onInput: (deg) => {
       displayNorthAngle = deg; // badge follows the drag; windows wait for release
     },
     onCommit: (deg) => {
       displayNorthAngle = deg;
-      floors.setNorthAngle(deg); // re-derives windows against the new north
+      flat.setNorthAngle(deg); // re-derives windows against the new north
       clearValidation();
       commitHistory(); // one snapshot per dial gesture (no-op if angle unchanged)
     },
@@ -101,7 +101,7 @@ export function initCompass(): void {
   seedsToggle = document.getElementById("seeds-toggle") as HTMLButtonElement;
   seedsToggle.addEventListener("click", () => {
     seedsOn = !seedsOn;
-    floors.setSeedOutlinesVisible(seedsOn);
+    flatView.setSeedOutlinesVisible(seedsOn);
     seedsToggle.classList.toggle("active", seedsOn);
     syncDisplaySummary();
   });
@@ -109,11 +109,11 @@ export function initCompass(): void {
   structureToggle = document.getElementById("structure-toggle") as HTMLButtonElement;
   interfaceToggle = document.getElementById("interface-toggle") as HTMLButtonElement;
   structureToggle.addEventListener("click", () => {
-    floors.setStructureView(!floors.structureViewOn);
+    flatView.setStructureView(!flatView.structureViewOn);
     syncViewToggles();
   });
   interfaceToggle.addEventListener("click", () => {
-    floors.setInterfaceView(!floors.interfaceViewOn);
+    flatView.setInterfaceView(!flatView.interfaceViewOn);
     syncViewToggles();
   });
 }

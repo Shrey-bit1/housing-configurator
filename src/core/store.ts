@@ -21,7 +21,7 @@ export interface ModuleInstance {
    *  volume of the floor above its own footprint. The room BELOW the void owns
    *  it, so this flag lives on the lower room and the cells above are blocked
    *  for placement exactly as a stairwell blocks them
-   *  ({@link FloorManager.voidCells}). Default false, meaningful only for a
+   *  (`Flat.voidCells`). Default false, meaningful only for a
    *  non-cluster room; toggled through {@link ModuleStore.setDoubleHeight},
    *  never written directly, because the floor above has to be checked first. */
   doubleHeight: boolean;
@@ -63,13 +63,13 @@ export class ModuleStore {
    * Optional extra placement constraint beyond grid occupancy, keyed on the def.
    * Used for cross-floor rules the grid alone can't see — e.g. a stair needs
    * clear floor plate on the floor ABOVE. Returns false to block. Set by the
-   * FloorManager (which knows the floor stack). */
+   * Flat (which knows the floor stack). */
   extraPlacementCheck?: (def: ModuleDef, cells: Cell[]) => boolean;
 
   /**
    * Can this room take the volume above its own footprint (run 0021)? Returns
    * the cells that are in the way, EMPTY when the mark is allowed. Set by the
-   * FloorManager, which is the only thing that knows the floor stack. Unset
+   * Flat, which is the only thing that knows the floor stack. Unset
    * means unknown, which is treated as allowed.
    *
    * Modelled on {@link extraPlacementCheck}, but it returns the OBSTRUCTION
@@ -152,7 +152,7 @@ export class ModuleStore {
    * `{ ok: true }` when it committed, or `{ ok: false, blockedBy }` naming the
    * cells on the floor above that are in the way.
    *
-   * THE ROOM BELOW OWNS THE VOID, so the mark lives here and the FloorManager
+   * THE ROOM BELOW OWNS THE VOID, so the mark lives here and the Flat
    * turns it into blocked cells on the floor above. Only a real room can carry
    * it: furniture has no volume worth opening, and a connector cluster is drawn
    * as one merged shell, so a flag on a single piece of it would have nothing

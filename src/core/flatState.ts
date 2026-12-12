@@ -20,7 +20,7 @@
  * Rule two, the arrival: whether a resident sees the landing screen at
  * all, decided by the URL alone.
  *
- * Pure: no DOM, no FloorManager, no imports. `flatState.test.ts` drives
+ * Pure: no DOM, no Flat, no imports. `flatState.test.ts` drives
  * both rules directly.
  */
 

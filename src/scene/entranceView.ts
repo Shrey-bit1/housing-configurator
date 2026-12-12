@@ -232,7 +232,7 @@ export class EntranceView {
   private dimmed = false;
   private selectedId: string | null = null;
   /** Set by {@link rebuild}; kept so a re-derive after a layout change asks the
-   *  same floor again (see FloorManager.rebuildAllShells). */
+   *  same floor again (see FlatView.rebuildAllShells). */
   private canWiden?: (anchor: Cell, next: Cell, side: Side) => boolean;
 
   constructor(container: THREE.Object3D, private grid: Grid) {

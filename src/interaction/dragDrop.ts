@@ -63,7 +63,7 @@ export class DragDropController {
     private canvas: HTMLCanvasElement,
     private picker: Picker,
     private ghost: GhostPreview,
-    /** Active floor's store — reassigned by the FloorManager on floor switch. */
+    /** Active floor's store — reassigned by the FlatView on floor switch. */
     public store: ModuleStore,
     /** Active floor's room objects — reassigned with `store`. */
     public rooms: RoomsView,

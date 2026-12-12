@@ -254,7 +254,7 @@ export class GraphView {
 
   /** The vertical boundary line between floor `floor` and floor `floor+1` —
    *  where a stair rooted on `floor` (whose hole always projects onto
-   *  `floor+1`; FloorManager guarantees a stair never lacks a floor above)
+   *  `floor+1`; the Flat guarantees a stair never lacks a floor above)
    *  renders and drags. */
   private stairBoundaryX(floor: number): number {
     return (floor + 1) * this.colWidth;

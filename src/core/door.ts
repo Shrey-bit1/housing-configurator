@@ -28,7 +28,7 @@ import type { Floor } from "./floor";
  *
  * Doors do NOT travel with rooms and are never derived: whenever a layout change
  * makes both of a door's edges no longer a shared boundary between the SAME two
- * spaces, the door is auto-removed as part of that same mutation (FloorManager),
+ * spaces, the door is auto-removed as part of that same mutation (Flat),
  * inside one undo snapshot.
  */
 export interface Door {
@@ -41,7 +41,7 @@ export interface Door {
   /** Authored swing (§ door-swing): which end the leaf hinges at, and which of
    *  the two connected spaces it opens into. Additive/optional — absent on old
    *  files and freshly-placed doors, filled with a default by
-   *  {@link computeDefaultSwing} (FloorManager). Render/plan-arc code falls back
+   *  {@link computeDefaultSwing} (Flat). Render/plan-arc code falls back
    *  to {@link DEFAULT_SWING} if still absent. */
   swing?: DoorSwing;
 }
@@ -171,7 +171,7 @@ export function resolveDoorSpaces(
 
 /**
  * Map every cell of a floor to an opaque SPACE TOKEN — the resolver both door
- * placement/validity (FloorManager) and door access edges (adjacencyGraph) share
+ * placement/validity (Flat) and door access edges (adjacencyGraph) share
  * so they always agree on "what is a distinct space here":
  *  - a room / stair instance → its instance id,
  *  - a connector cluster → its {@link clusterNodeId} (so all pieces of one
@@ -280,7 +280,7 @@ export function doorWallCuts(
  *  - `hinge`: the opening end past which the into-space's wall does NOT continue
  *    (a wall corner turns there) → hinge at that end so the leaf folds against
  *    the return wall; mid-wall or isolated on both ends → the anchor end "a".
- * Pure — FloorManager injects the space/circulation/depth/occupancy lookups.
+ * Pure — the Flat injects the space/circulation/depth/occupancy lookups.
  * (Doors are grid-absolute, so this is rotation/mirror/stair-facing agnostic.)
  */
 export function computeDefaultSwing(

@@ -9,7 +9,7 @@ import { renderDragChrome } from "../ui/dragChrome";
 import { showToast } from "../ui/toast";
 import * as W from "../core/words";
 import { canvas } from "./dom";
-import { camera, commitHistory, controls, f0, floors, groundPlane, sizeGroundPlane } from "./scene";
+import { camera, commitHistory, controls, f0, flat, flatView, groundPlane, sizeGroundPlane } from "./scene";
 import { renderSidebar } from "./sidebar";
 import { doubleHeightController, updateSelectionReadout } from "./selectionReadout";
 import { applyPlanVisibility, planMode, prePlanVisibility } from "./views";
@@ -28,16 +28,16 @@ export let doorController: DoorController;
 // only interactive while floor 0 is the active floor).
 const entranceAdapter: MarkerSelectionAdapter = {
   pick(x, y) {
-    if (floors.activeIndexValue !== 0) return null;
-    const hit = picker.groupAt(x, y, floors.views[0].entranceMarkers);
+    if (flatView.activeIndexValue !== 0) return null;
+    const hit = picker.groupAt(x, y, flatView.views[0].entranceMarkers);
     return (hit?.userData.entranceId as string | undefined) ?? null;
   },
   setSelected(id) {
-    floors.views[0].setEntranceSelected(id);
+    flatView.views[0].setEntranceSelected(id);
   },
   remove(id) {
-    floors.floors[0].removeEntrance(id);
-    floors.refreshWalls(); // the freed edge may regain a window
+    flat.floors[0].removeEntrance(id);
+    flat.refreshWalls(); // the freed edge may regain a window
     clearValidation(); // drop stale entryIds / entrance highlight
   },
 };
@@ -46,27 +46,27 @@ const entranceAdapter: MarkerSelectionAdapter = {
 // ACTIVE floor). Removing a door closes its opening in both adjacent shells.
 const doorAdapter: MarkerSelectionAdapter = {
   pick(x, y) {
-    const hit = picker.groupAt(x, y, floors.activeView.doorMarkers);
+    const hit = picker.groupAt(x, y, flatView.activeView.doorMarkers);
     return (hit?.userData.doorId as string | undefined) ?? null;
   },
   setSelected(id) {
-    floors.activeView.setDoorSelected(id);
+    flatView.activeView.setDoorSelected(id);
   },
   remove(id) {
-    floors.active.removeDoor(id);
-    floors.refreshWalls(); // re-close the opening in both wall segments
+    flatView.active.removeDoor(id);
+    flat.refreshWalls(); // re-close the opening in both wall segments
     clearValidation(); // door removal changes reachability
   },
   cycleSwing(id) {
-    floors.active.cycleDoorSwing(id); // rebuilds the marker + plan arc; swing is not reachability, so no wall/validation refresh
-    floors.activeView.setDoorSelected(id); // rebuild cleared the highlight — reapply it
+    flatView.active.cycleDoorSwing(id); // rebuilds the marker + plan arc; swing is not reachability, so no wall/validation refresh
+    flatView.activeView.setDoorSelected(id); // rebuild cleared the highlight — reapply it
   },
 };
 
 /** Create the ghost, the picker and the pointer controllers, and bind floor 0
  *  to them. */
 export function initInteraction(): void {
-  const v0 = floors.viewOf(f0);
+  const v0 = flatView.viewOf(f0);
   ghost = new GhostPreview(v0.group, f0.grid, f0.store);
   groupGhost = new GroupGhostPreview(v0.group, f0.grid);
   picker = new Picker(canvas, camera, f0.grid, groundPlane);
@@ -92,7 +92,7 @@ export function initInteraction(): void {
     () => entranceController.isActive || doorController.isActive || doubleHeightController.isActive
   );
 
-  floors.attach({ picker, ghost, groupGhost, dragDrop, selection, groundPlane, sizeGroundPlane });
+  flatView.attach({ picker, ghost, groupGhost, dragDrop, selection, groundPlane, sizeGroundPlane });
 
   // The drag gesture reports itself; main decides what that looks like. The
   // controller owns no DOM and no scene state beyond its ghost, so the cursor
@@ -101,8 +101,8 @@ export function initInteraction(): void {
     renderDragChrome(state);
     // Only the ACTIVE floor's grid gains emphasis: it is the one being placed on,
     // and lighting the others would say a drop could land there.
-    floors.views.forEach((v, i) =>
-      v.gridView.setEmphasis(state !== null && i === floors.activeIndexValue)
+    flatView.views.forEach((v, i) =>
+      v.gridView.setEmphasis(state !== null && i === flatView.activeIndexValue)
     );
   };
 
@@ -110,7 +110,7 @@ export function initInteraction(): void {
   // sidebar floor tabs when that happens. The floor stack shape changing while
   // in plan mode would leave its by-index hidden-floor bookkeeping stale, so
   // leave plan mode first (safe/simple over trying to remap indices).
-  floors.onStructureChange = () => {
+  flat.onStructureChange = () => {
     // A floor was APPENDED (a stair, or a double-height room, needed somewhere to
     // go). This used to drop plan mode, which was jarring: placing a stair while
     // reading a plan threw you back into the axo view for no reason the resident
@@ -118,7 +118,7 @@ export function initInteraction(): void {
     // and appending a floor just leaves it one short, which `applyPlanVisibility`
     // already tolerates (`?? true`). So extend it and stay put.
     if (planMode) {
-      while (prePlanVisibility.length < floors.floors.length) prePlanVisibility.push(true);
+      while (prePlanVisibility.length < flat.floors.length) prePlanVisibility.push(true);
       applyPlanVisibility();
     }
     renderSidebar();
@@ -130,12 +130,12 @@ export function initInteraction(): void {
     canvas,
     picker,
     controls,
-    () => floors.floors[0],
-    () => floors.views[0].group,
+    () => flat.floors[0],
+    () => flatView.views[0].group,
     () => {
       // A new entrance may sit on a windowed edge — regenerate windows so the
       // door wins that edge. Entrance placement doesn't go through store.onChange.
-      floors.refreshWalls();
+      flat.refreshWalls();
       clearValidation();
       commitHistory(); // entrance placement is an undoable action
     }
@@ -148,13 +148,13 @@ export function initInteraction(): void {
     canvas,
     picker,
     controls,
-    () => floors.active,
-    () => floors.activeView.group,
-    () => floors.doorTargets(floors.active),
+    () => flatView.active,
+    () => flatView.activeView.group,
+    () => flat.doorTargets(flatView.active),
     () => {
-      floors.refreshWalls(); // cut the opening in both adjacent wall segments
-      floors.assignDefaultSwings(); // give the new door its default leaf swing
-      if (planMode) floors.setDoorArcsVisible(true); // show its arc if we're in plan view
+      flat.refreshWalls(); // cut the opening in both adjacent wall segments
+      flat.assignDefaultSwings(); // give the new door its default leaf swing
+      if (planMode) flatView.setDoorArcsVisible(true); // show its arc if we're in plan view
       clearValidation();
       commitHistory(); // door placement is an undoable action (swing included)
     },
@@ -162,7 +162,7 @@ export function initInteraction(): void {
     // door — so a second one there is meaningless. Existing doors are untouched
     // (isDoorValid is deliberately unchanged); only NEW authoring is blocked.
     (door) =>
-      floors.isSemiExteriorDoor(floors.active, door)
+      flat.isSemiExteriorDoor(flatView.active, door)
         ? { ok: false, hint: W.ALREADY_A_FRENCH_WINDOW }
         : { ok: true },
     (msg) => showToast("info", msg)

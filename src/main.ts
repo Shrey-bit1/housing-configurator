@@ -29,7 +29,7 @@ import { animate, initRender } from "./app/render";
 import { appState } from "./app/state";
 
 initDom(); // the landing fragment, then every element lookup
-initScene(); // three.js scene and FloorManager
+initScene(); // three.js scene, the flat and its view
 initInteraction(); // ghost, picker, pointer controllers; floor 0 bound to them
 renderSidebar(); // palette and floor tabs
 initSelectionReadout(); // the double-height tool

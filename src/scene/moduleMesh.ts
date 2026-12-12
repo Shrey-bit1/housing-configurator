@@ -46,7 +46,7 @@ export function buildModuleMesh(
   rotation: number,
   ghost = false,
   /** Wall height (world units) for a room shell — normally the floor's true
-   *  floor-to-floor height (`FloorManager.floorHeight`), passed in via
+   *  floor-to-floor height (`Flat.floorHeightOf`), passed in via
    *  `RoomsView.wallHeightProvider`. Falls back to the def's own nominal
    *  height when omitted (ghost preview, or any caller that doesn't care). */
   wallHeight?: number,
@@ -95,7 +95,7 @@ export function buildModuleMesh(
     buildConnectorTile(group, def, rotation, material, edgeMaterial, mirrored);
   } else if (asShell) {
     // One glazing material per room group, reused across wall rebuilds. Windows
-    // themselves are added by the FloorManager rebuild pass (which knows the
+    // themselves are added by the FlatView rebuild pass (which knows the
     // floor's occupancy/entrances), fired synchronously right after placement —
     // so the initial shell is built plain and immediately re-walled with windows.
     group.userData.glassMaterial = makeGlassMaterial();

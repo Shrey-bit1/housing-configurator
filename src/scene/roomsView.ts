@@ -23,14 +23,14 @@ interface Drawn {
  * room, removes the object of each removed one, rebuilds one whose rotation
  * or mirror changed (rotation and mirror are baked into the geometry), and
  * moves one whose position changed. It is told of a change before the
- * store's `onChange`, so the FloorManager's wall and stair passes always
+ * store's `onChange`, so the Flat's derive pass and the FlatView's wall and stair passes always
  * find an up-to-date object.
  */
 export class RoomsView {
   private drawn = new Map<string, Drawn>();
 
   /** Wall height (world units) a new or rebuilt room shell builds its walls
-   *  to: the floor's true floor-to-floor height. Set by the FloorManager;
+   *  to: the floor's true floor-to-floor height. Set by the FlatView;
    *  `buildModuleMesh` falls back to the def's nominal height when unset. */
   wallHeightProvider?: () => number;
 

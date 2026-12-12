@@ -1,7 +1,7 @@
 import { buildPalette } from "../ui/palette";
 import * as W from "../core/words";
 import { sidebar } from "./dom";
-import { commitHistory, floors, sizeGroundPlane } from "./scene";
+import { commitHistory, flat, flatView, sizeGroundPlane } from "./scene";
 import { cancelPlacementModes, doorController, dragDrop, entranceController, selection } from "./interaction";
 import { doubleHeightController } from "./selectionReadout";
 import { applyPlanVisibility, exitPlanMode, planMode, prePlanVisibility } from "./views";
@@ -18,11 +18,11 @@ export function renderSidebar(): void {
         dragDrop.startPlacement(type);
       },
       onApplyGridSize(cols, rows) {
-        const f = floors.active;
+        const f = flatView.active;
         selection.deselect();
         clearValidation();
         f.grid.resize(cols, rows);
-        floors.viewOf(f).gridView.rebuild();
+        flatView.viewOf(f).gridView.rebuild();
         sizeGroundPlane(f.grid);
         const culled = f.store.reconcileAfterResize();
         if (culled.length > 0) {
@@ -30,13 +30,13 @@ export function renderSidebar(): void {
             W.floorResized(cols, rows, culled.length)
           );
         }
-        floors.syncStairsAndHoles(); // resize may change which cells have plate above
+        flat.syncStairsAndHoles(); // resize may change which cells have plate above
         renderSidebar();
         commitHistory(); // grid resize is an undoable action
       },
       onSwitchFloor(index) {
         clearValidation();
-        floors.setActive(index);
+        flatView.setActive(index);
         // Plan mode hides everything above the active floor — recompute which
         // floors that means now that "active" has moved (no re-frame here:
         // switching floors shouldn't yank the camera the user has panned/zoomed).
@@ -45,22 +45,24 @@ export function renderSidebar(): void {
       },
       onAddFloor() {
         // Stays in plan mode: `onStructureChange` extends the bookkeeping.
-        floors.addFloor();
+        flat.addFloor();
+        flatView.setActive(flat.floors.length - 1); // work on the new floor
         renderSidebar();
         commitHistory(); // adding a floor is an undoable action
       },
       onDeleteFloor() {
-        if (floors.floors.length <= 1) return;
+        if (flat.floors.length <= 1) return;
         const ok = window.confirm(W.DELETE_FLOOR_CONFIRM);
         if (!ok) return;
         if (planMode) exitPlanMode();
-        floors.deleteFloor();
+        flat.deleteFloor(flatView.activeIndexValue);
+        flatView.setActive(flatView.activeIndexValue); // rebind input to the floor now active
         renderSidebar();
         commitHistory(); // deleting a floor is an undoable action
       },
       onToggleFloorVisibility(index) {
-        const next = !floors.isFloorVisible(index);
-        floors.setFloorVisible(index, next);
+        const next = !flatView.isFloorVisible(index);
+        flatView.setFloorVisible(index, next);
         // Keep the plan-mode snapshot in sync so exiting doesn't discard a
         // manual toggle made while it was active.
         if (planMode && index < prePlanVisibility.length) prePlanVisibility[index] = next;
@@ -68,8 +70,8 @@ export function renderSidebar(): void {
       },
       onPlaceEntrance() {
         // Entrances are ground-floor only — switch to floor 0 first if needed.
-        if (floors.activeIndexValue !== 0) {
-          floors.setActive(0);
+        if (flatView.activeIndexValue !== 0) {
+          flatView.setActive(0);
           renderSidebar();
         }
         cancelPlacementModes(); // disarm palette drag / door tool / duplicate ghost
@@ -93,20 +95,20 @@ export function renderSidebar(): void {
         // geometry re-derives: the preference only changes how OR2 reads the
         // glazing that is already there, so the stale report is dropped and
         // nothing is rebuilt.
-        floors.orientationPreference = pref;
+        flat.orientationPreference = pref;
         clearValidation();
         commitHistory();
       },
     },
     {
-      floors: floors.floors.map((_, i) => ({
+      floors: flat.floors.map((_, i) => ({
         label: `Floor ${i}`,
-        visible: floors.isFloorVisible(i),
+        visible: flatView.isFloorVisible(i),
       })),
-      activeIndex: floors.activeIndexValue,
-      cols: floors.active.grid.cols,
-      rows: floors.active.grid.rows,
-      orientationPreference: floors.orientationPreference,
+      activeIndex: flatView.activeIndexValue,
+      cols: flatView.active.grid.cols,
+      rows: flatView.active.grid.rows,
+      orientationPreference: flat.orientationPreference,
     }
   );
 }

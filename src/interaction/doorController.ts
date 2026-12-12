@@ -34,7 +34,7 @@ export class DoorController {
     private getFloor: () => Floor,
     /** The object the ghost is drawn into: the active floor's view group. */
     private getLayer: () => THREE.Object3D,
-    /** Cell → space token for the active floor (FloorManager.doorTargets). */
+    /** Cell → space token for the active floor (Flat.doorTargets). */
     private getTargets: () => Map<string, string>,
     private onPlaced: () => void,
     /** Extra gate for NEW doors on top of plain validity — currently the

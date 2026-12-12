@@ -13,7 +13,7 @@ export class Picker {
   constructor(
     private canvas: HTMLCanvasElement,
     private camera: THREE.Camera,
-    /** Active floor's grid — reassigned by the FloorManager on floor switch. */
+    /** Active floor's grid — reassigned by the FlatView on floor switch. */
     public grid: Grid,
     private groundPlane: THREE.Object3D
   ) {}

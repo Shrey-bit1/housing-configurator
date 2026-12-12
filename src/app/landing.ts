@@ -1,5 +1,4 @@
-import * as THREE from "three";
-import { FloorManager } from "../core/floorManager";
+import { Flat } from "../core/flat";
 import { serializeProject } from "../core/projectIO";
 import { forgetThisBrowser, remembersAnything, START_AGAIN, FORGET_CONFIRM } from "../core/draft";
 import * as W from "../core/words";
@@ -109,7 +108,7 @@ function forgetAndStartAgain(): void {
   // One floor, nothing on it, through `restoreState` rather than a second
   // rebuild path of its own.
   restoreState(
-    JSON.stringify(serializeProject(new FloorManager(new THREE.Scene(), DEFAULT_COLS, DEFAULT_ROWS).floors))
+    JSON.stringify(serializeProject(new Flat(DEFAULT_COLS, DEFAULT_ROWS).floors))
   );
   syncSessionUI();
   void openSaveDialog();

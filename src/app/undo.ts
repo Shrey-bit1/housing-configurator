@@ -2,7 +2,7 @@ import { History } from "../core/history";
 import { serializeProject, type ProjectFile } from "../core/projectIO";
 import { saveDraft } from "../core/draft";
 import { redoBtn, undoBtn } from "./dom";
-import { floors } from "./scene";
+import { flat, flatView } from "./scene";
 import { doorController, dragDrop, entranceController, selection } from "./interaction";
 import { renderSidebar } from "./sidebar";
 import { doubleHeightController } from "./selectionReadout";
@@ -14,7 +14,7 @@ import { draftStore } from "./session";
 import { appState } from "./state";
 
 // ---- Undo / redo (history) ----
-// Restore reuses the project-import rebuild path (floors.loadProject) minus the
+// Restore reuses the project-import rebuild path (flat.loadProject) minus the
 // confirm/parse — the SAME code path manual building and import use. It clears
 // selection + any stale validation, keeps the active floor if it still exists
 // (else clamps), and leaves camera / floor-visibility untouched. Plan mode is
@@ -25,24 +25,24 @@ export function restoreState(snapshot: string): void {
   // View state is NOT part of a snapshot — capture it so the rebuild (which
   // makes fresh, all-visible floors) doesn't disturb it. Active floor + per-
   // floor visibility are preserved by index (clamped if the stack shrank).
-  const prevActive = floors.activeIndexValue;
-  const prevCount = floors.floors.length;
-  const prevVisible = floors.floors.map((_, i) => floors.isFloorVisible(i));
+  const prevActive = flatView.activeIndexValue;
+  const prevCount = flat.floors.length;
+  const prevVisible = flat.floors.map((_, i) => flatView.isFloorVisible(i));
 
   selection.deselect();
   clearValidation();
-  floors.loadProject(data); // rebuilds floors + all derived state; sets active 0
-  const newCount = floors.floors.length;
+  flat.loadProject(data); // rebuilds floors + all derived state; sets active 0
+  const newCount = flat.floors.length;
 
   // Plan mode's per-index bookkeeping goes stale if the stack shape changed;
   // exit it (matching onStructureChange). Otherwise restore visibility by index.
   if (planMode && newCount !== prevCount) {
     exitPlanMode();
   } else if (!planMode) {
-    floors.floors.forEach((_, i) => floors.setFloorVisible(i, prevVisible[i] ?? true));
+    flat.floors.forEach((_, i) => flatView.setFloorVisible(i, prevVisible[i] ?? true));
   }
 
-  floors.setActive(Math.min(prevActive, newCount - 1));
+  flatView.setActive(Math.min(prevActive, newCount - 1));
   renderSidebar();
   syncNorthUI(); // north is in the snapshot — reflect the restored angle on the dial
   refreshFlatFigures(); // an undo/redo/import changes the flat as much as any edit does
@@ -61,7 +61,7 @@ function updateHistoryButtons(): void {
  *  keyboard (Escape, Ctrl+Z/Y). */
 export function initUndo(): void {
   appState.history = new History(
-    () => JSON.stringify(serializeProject(floors.floors, floors.northAngle, floors.orientationPreference)),
+    () => JSON.stringify(serializeProject(flat.floors, flat.northAngle, flat.orientationPreference)),
     restoreState,
     updateHistoryButtons,
     20

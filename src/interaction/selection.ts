@@ -59,7 +59,7 @@ export type EntranceSelectionAdapter = MarkerSelectionAdapter;
  * deletable, mutually exclusive with module selection.
  *
  * Multi-select is scoped to the ACTIVE FLOOR only (mirrors `store`, reassigned
- * by the FloorManager on floor switch).
+ * by the FlatView on floor switch).
  *
  * `onAfterAction` fires after any committed mutation (move/rotate/mirror/
  * delete of a module or modules, or entrance deletion) so the caller can
@@ -116,7 +116,7 @@ export class SelectionController {
     private picker: Picker,
     private ghost: GhostPreview,
     private groupGhost: GroupGhostPreview,
-    /** Active floor's store — reassigned by the FloorManager on floor switch. */
+    /** Active floor's store — reassigned by the FlatView on floor switch. */
     public store: ModuleStore,
     /** Active floor's room objects — reassigned with `store`. */
     public rooms: RoomsView,
@@ -179,7 +179,7 @@ export class SelectionController {
 
   /** Clear selection (module AND entrance) and any hover cue. Used across
    *  floor switches, resize culls, restores, imports, and the central Escape
-   *  handler — called BEFORE the FloorManager reassigns `store` on a floor
+   *  handler — called BEFORE the FlatView reassigns `store` on a floor
    *  switch, so hover/selection cleanup always resolves against the correct
    *  (about-to-be-inactive) floor's instances. */
   deselect(): void {

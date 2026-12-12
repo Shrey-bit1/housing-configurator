@@ -5,7 +5,7 @@ import { DoubleHeightController } from "../interaction/doubleHeightController";
 import { showToast } from "../ui/toast";
 import * as W from "../core/words";
 import { canvas, selectionReadout, selectionText } from "./dom";
-import { commitHistory, floors } from "./scene";
+import { commitHistory, flatView } from "./scene";
 import { picker, selection } from "./interaction";
 import { clearValidation } from "./validation";
 
@@ -36,16 +36,16 @@ export function updateSelectionReadout(): void {
     const seed = bbox(rotatedCells(inst.def, inst.rotation, inst.mirrored));
     // Effective footprint (elastic expansion): show the grown bounding box,
     // with the authored seed size noted when the room actually grew.
-    const eff = floors.active.effectiveCells.get(inst.id);
+    const eff = flatView.active.effectiveCells.get(inst.id);
     const shown = eff && eff.length ? bbox(eff) : seed;
     const grewNote = shown.n > seed.n ? ` (seed ${seed.w}×${seed.d})` : "";
-    text = `${W.roomName(inst.def.name)} · Floor ${floors.activeIndexValue} · ${shown.w}×${shown.d}${grewNote}`;
+    text = `${W.roomName(inst.def.name)} · Floor ${flatView.activeIndexValue} · ${shown.w}×${shown.d}${grewNote}`;
   } else if (insts.length > 1) {
     text = `${insts.length} selected`;
   } else if (entId) {
     text = W.selectionEntrance();
   } else if (doorSelected) {
-    text = W.selectionDoor(floors.activeIndexValue);
+    text = W.selectionDoor(flatView.activeIndexValue);
   }
   selectionText.textContent = text;
   selectionReadout.classList.toggle("visible", !!text);
@@ -57,10 +57,10 @@ export function updateSelectionReadout(): void {
  *  authored work on another floor and deleting it silently would be the worst
  *  possible answer (see `ModuleStore.setDoubleHeight`). */
 function toggleDoubleHeight(instanceId: string): { ok: boolean; blockedBy?: Cell[] } {
-  const inst = floors.active.store.instances.get(instanceId);
+  const inst = flatView.active.store.instances.get(instanceId);
   if (!inst) return { ok: false };
   const want = !inst.doubleHeight;
-  const res = floors.active.store.setDoubleHeight(inst.id, want);
+  const res = flatView.active.store.setDoubleHeight(inst.id, want);
   if (!res.ok) {
     const cells = res.blockedBy ?? [];
     showToast(
@@ -96,19 +96,19 @@ export function initSelectionReadout(): void {
   doubleHeightController = new DoubleHeightController(
     canvas,
     picker,
-    () => floors.activeView.rooms,
+    () => flatView.activeView.rooms,
     toggleDoubleHeight,
     // Hover feedback reuses the emissive the selection controller already uses,
     // so an armed tool highlights a room exactly the way hovering one does.
     (id) => {
       if (doubleHeightHovered && doubleHeightHovered !== id) {
-        const prev = floors.active.store.instances.get(doubleHeightHovered);
-        if (prev) setHovered(floors.activeView.rooms.objectOf(prev.id), false, false);
+        const prev = flatView.active.store.instances.get(doubleHeightHovered);
+        if (prev) setHovered(flatView.activeView.rooms.objectOf(prev.id), false, false);
       }
       doubleHeightHovered = id;
       if (id) {
-        const inst = floors.active.store.instances.get(id);
-        if (inst) setHovered(floors.activeView.rooms.objectOf(inst.id), true, false);
+        const inst = flatView.active.store.instances.get(id);
+        if (inst) setHovered(flatView.activeView.rooms.objectOf(inst.id), true, false);
       }
     }
   );

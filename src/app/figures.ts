@@ -6,7 +6,7 @@ import { unitStats } from "../core/unitStats";
 import { flatPhase, afterEdit, showsDropHint, checksRun, DASH, EMPTY_HINT, type FlatPhase } from "../core/flatState";
 import * as W from "../core/words";
 import { canvas } from "./dom";
-import { camera, floors } from "./scene";
+import { camera, flat, flatView } from "./scene";
 import { runCheck } from "./validation";
 import { syncStepTabs } from "./steps";
 import { syncSaveDialog } from "./session";
@@ -47,7 +47,7 @@ let dropHintLabel: SVGTextElement;
  * camera every frame the hint is up, which is only ever an empty flat.
  *
  * The grid is centred on the world origin (`sizeGroundPlane` above scales a
- * unit plane, and `floorManager.ts:917` reads the same half-extents), so the
+ * unit plane, and `flatView.ts:581` reads the same half-extents), so the
  * corners are ±half the world width by ±half the world depth at the floor's
  * own height.
  */
@@ -60,10 +60,10 @@ export function syncDropHint(): void {
   // here rather than trusting whatever the last render left behind.
   camera.updateMatrixWorld();
   camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
-  const grid = floors.active.grid;
+  const grid = flatView.active.grid;
   const halfW = grid.worldWidth / 2;
   const halfD = grid.worldDepth / 2;
-  const y = floors.activeView.group.position.y;
+  const y = flatView.activeView.group.position.y;
   const w = canvas.clientWidth;
   const h = canvas.clientHeight;
   let cx = 0;
@@ -144,7 +144,7 @@ function animateCount(el: HTMLElement, to: number): void {
  *  input the empty-state rule needs: a resident who has dropped a single
  *  hall tile has started, and the grid should stop hinting at them. */
 function placedRooms(): number {
-  return floors.floors.reduce((n, f) => n + f.store.instances.size, 0);
+  return flat.floors.reduce((n, f) => n + f.store.instances.size, 0);
 }
 
 /** How many of those are ROOMS, which is what step 02's fourth figure
@@ -154,7 +154,7 @@ function placedRooms(): number {
  *  `unitExport.ts`'s own `kindOf`, restated rather than imported, since
  *  that function is internal to the export. */
 function habitableRooms(): number {
-  return floors.floors.reduce(
+  return flat.floors.reduce(
     (n, f) =>
       n +
       [...f.store.instances.values()].filter(
@@ -189,7 +189,7 @@ export function refreshFlatFigures(): void {
   // group before this edit, says so underneath (run 0034, run 0035).
   appState.sendState = afterEdit(appState.sendState);
   const rooms = placedRooms();
-  const built = buildUnitExport(floors, "", "#000000");
+  const built = buildUnitExport(flat, "", "#000000");
   phase = flatPhase(rooms, built.ok);
   const stats = built.ok ? unitStats(built.file.storeys) : { areaM2: 0, storeys: 0, glazingM: 0 };
   const empty = phase === "empty";
@@ -239,8 +239,8 @@ export function refreshFlatFigures(): void {
     title = built.reason;
   } else {
     const hard = validate(
-      computeDwellingGraph(floors.floors),
-      floors.orientationPreference
+      computeDwellingGraph(flat.floors),
+      flat.orientationPreference
     ).filter((v) => v.severity === "hard");
     // The same violations the chip counts and the report lists, kept for step
     // 02's button so the three can never disagree about what there is to look

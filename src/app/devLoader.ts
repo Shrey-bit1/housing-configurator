@@ -2,7 +2,7 @@ import { showToast } from "../ui/toast";
 import { type ProjectFile } from "../core/projectIO";
 import { buildUnitExport } from "../core/unitExport";
 import { canvas } from "./dom";
-import { camera, controls, ctx, floors, renderer, scene } from "./scene";
+import { camera, controls, ctx, flat, flatView, renderer, scene } from "./scene";
 import { renderSidebar } from "./sidebar";
 import { enterPlanMode, exitPlanMode, planMode } from "./views";
 import { syncNorthUI } from "./compass";
@@ -63,7 +63,7 @@ export function initDevLoader(): void {
       "*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}";
 
     (window as unknown as { __app: unknown }).__app = {
-      floors, camera, scene, controls, renderer,
+      flat, flatView, camera, scene, controls, renderer,
       /** True once nothing is in flight (no fetch, no import) and two frames
        *  have rendered since the last input or finished work. A test waits on
        *  it rather than a fixed time. */
@@ -74,15 +74,15 @@ export function initDevLoader(): void {
        *  compare against expected values. Rules are computed fresh through the
        *  same `validate` the check chip uses; the report panel is untouched. */
       summary() {
-        const graph = computeDwellingGraph(floors.floors);
-        const violations = validate(graph, floors.orientationPreference);
+        const graph = computeDwellingGraph(flat.floors);
+        const violations = validate(graph, flat.orientationPreference);
         const count = (sev: string) => violations.filter((v) => v.severity === sev).length;
         return {
           ready: isReady(),
           phase,
           send: appState.sendState,
           group: appState.session?.code || null,
-          floors: floors.floors.map((f) => {
+          floors: flat.floors.map((f) => {
             const rooms: Record<string, number> = {};
             for (const inst of f.store.instances.values())
               rooms[inst.def.type] = (rooms[inst.def.type] ?? 0) + 1;
@@ -108,7 +108,7 @@ export function initDevLoader(): void {
       fixCamera(view: "axo" | "plan" = "axo") {
         enterPlanMode();
         if (view === "axo") exitPlanMode();
-        else ctx.frameBox(floors.contentBox(), "top");
+        else ctx.frameBox(flatView.contentBox(), "top");
         touch();
       },
       /** `setAnimations(false)` turns animation off until the page reloads or
@@ -132,7 +132,7 @@ export function initDevLoader(): void {
        *  check produce the actual artefact rather than describe it. Run 0021 used
        *  it to re-export every library unit so each carries `openCeilings`. */
       buildUnit(name: string, color: string) {
-        return buildUnitExport(floors, name, color);
+        return buildUnitExport(flat, name, color);
       },
       capture(name: string): Promise<unknown> {
         renderer.render(scene, camera);
@@ -155,7 +155,7 @@ export function initDevLoader(): void {
        *  used it once to put every committed library unit through the same
        *  function a session publish now uses. */
       loadAndCapturePreview(sourceProject: unknown): { dataUrl: string; bytes: number } {
-        floors.loadProject(sourceProject as ProjectFile);
+        flat.loadProject(sourceProject as ProjectFile);
         renderSidebar();
         syncNorthUI();
         return captureFlatPreview();

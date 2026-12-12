@@ -14,7 +14,7 @@ import type { Floor } from "./floor";
  *
  * Governing rules (each a settled design decision):
  *  1. DERIVED, ALWAYS-ON. Seeds stay the only stored truth; this recomputes
- *     from scratch on every layout change (FloorManager's sync pass), exactly
+ *     from scratch on every layout change (the Flat's sync pass), exactly
  *     like walls/windows/the graph. Nothing here is ever serialized.
  *  2. FILL ENCLOSED GAPS ONLY. An empty cell belongs to a gap iff it cannot
  *     reach the grid border through empty cells (orthogonal flood fill from

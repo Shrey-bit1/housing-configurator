@@ -25,7 +25,7 @@ export class GroupGhostPreview {
   private members: GroupGhostMember[] = [];
 
   /** Parent container (the active floor's group) and grid — swapped by the
-   *  FloorManager on floor switch, same as `GhostPreview`. */
+   *  FlatView on floor switch, same as `GhostPreview`. */
   constructor(public parent: THREE.Object3D, public grid: Grid) {}
 
   get isActive(): boolean {

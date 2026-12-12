@@ -31,7 +31,7 @@ const EDGE_COLOR = 0x1a1a1a;
  * components; each component's outer boundary is walled with the SAME
  * {@link buildBoundaryWalls} clean-corner logic the room shells use (mapping
  * cells to world XZ via `gridToWorld`), extruded directly to `wallHeight` —
- * the floor's true floor-to-floor height (`FloorManager.floorHeight`), passed
+ * the floor's true floor-to-floor height (`Flat.floorHeightOf`), passed
  * in by the caller. No post-build rescale.
  *
  * `doors` is the ABSOLUTE edge-key set of interior door openings to cut in the

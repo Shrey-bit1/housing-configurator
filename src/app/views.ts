@@ -2,7 +2,7 @@ import { computeDwellingGraph } from "../core/adjacencyGraph";
 import { GraphView } from "../ui/graphView";
 import * as W from "../core/words";
 import { cutawayToggle, displayBody, displayHeader, displaySummary, graphCanvas, graphFloorLabel, graphLegend, graphRelayoutBtn, graphToggleDepth, graphToggleTouch, modelViewBtn, resetBtn, shortcutsBtn, shortcutsClose, shortcutsPanel, topViewBtn, viewControls, viewToggle } from "./dom";
-import { controls, ctx, floors } from "./scene";
+import { controls, ctx, flat, flatView } from "./scene";
 import { seedsToggle } from "./compass";
 
 // ---- Camera framing: zoom-to-extent + plan (top) view ----
@@ -16,7 +16,7 @@ export function resetToExtent(): void {
     exitPlanMode(); // exitPlanMode already re-frames axo
     return;
   }
-  ctx.frameBox(floors.contentBox(), "axo");
+  ctx.frameBox(flatView.contentBox(), "axo");
 }
 
 // ---- Plan (top) view ----
@@ -34,9 +34,9 @@ export let prePlanVisibility: boolean[] = [];
  *  — floors above it hidden, floors at-or-below restored to their pre-plan
  *  (or since-manually-toggled, see onToggleFloorVisibility) state. */
 export function applyPlanVisibility(): void {
-  const activeIdx = floors.activeIndexValue;
-  floors.floors.forEach((_, i) => {
-    floors.setFloorVisible(i, i <= activeIdx ? (prePlanVisibility[i] ?? true) : false);
+  const activeIdx = flatView.activeIndexValue;
+  flat.floors.forEach((_, i) => {
+    flatView.setFloorVisible(i, i <= activeIdx ? (prePlanVisibility[i] ?? true) : false);
   });
 }
 
@@ -53,8 +53,8 @@ export function syncDisplaySummary(): void {
   const on: string[] = [];
   if (cutawayToggle.classList.contains("active")) on.push("Cutaway");
   if (seedsToggle.classList.contains("active")) on.push("Seeds");
-  if (floors.structureViewOn) on.push("Structure");
-  if (floors.interfaceViewOn) on.push("Interface");
+  if (flatView.structureViewOn) on.push("Structure");
+  if (flatView.interfaceViewOn) on.push("Interface");
   displaySummary.textContent = on.length ? on.join(" \u00b7 ") : W.DISPLAY_NOTHING_ON;
 }
 
@@ -69,11 +69,11 @@ export function enterPlanMode(): void {
   if (planMode) return;
   setDiagramVisible(false); // mutually exclusive with the bubble-diagram view
   planMode = true;
-  prePlanVisibility = floors.floors.map((_, i) => floors.isFloorVisible(i));
+  prePlanVisibility = flat.floors.map((_, i) => flatView.isFloorVisible(i));
   applyPlanVisibility();
-  floors.setDoorArcsVisible(true); // door-swing arcs are a plan-view symbol
+  flatView.setDoorArcsVisible(true); // door-swing arcs are a plan-view symbol
   controls.enableRotate = false;
-  ctx.frameBox(floors.contentBox(), "top");
+  ctx.frameBox(flatView.contentBox(), "top");
   syncViewSegments();
 }
 
@@ -82,10 +82,10 @@ export function enterPlanMode(): void {
 export function exitPlanMode(): void {
   if (!planMode) return;
   planMode = false;
-  prePlanVisibility.forEach((v, i) => floors.setFloorVisible(i, v));
-  floors.setDoorArcsVisible(false); // arcs are plan-only
+  prePlanVisibility.forEach((v, i) => flatView.setFloorVisible(i, v));
+  flatView.setDoorArcsVisible(false); // arcs are plan-only
   controls.enableRotate = true;
-  ctx.frameBox(floors.contentBox(), "axo");
+  ctx.frameBox(flatView.contentBox(), "axo");
   syncViewSegments();
 }
 
@@ -125,8 +125,8 @@ export function initViews(): void {
 
   graphView = new GraphView(
     graphCanvas,
-    () => computeDwellingGraph(floors.floors),
-    () => floors.activeIndexValue,
+    () => computeDwellingGraph(flat.floors),
+    () => flatView.activeIndexValue,
     graphFloorLabel,
     graphLegend,
     graphToggleTouch,

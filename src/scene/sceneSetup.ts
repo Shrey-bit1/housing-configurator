@@ -85,8 +85,8 @@ export function createScene(canvas: HTMLCanvasElement): SceneContext {
   groundGeo.rotateX(-Math.PI / 2);
   // A ShadowMaterial is transparent by definition: it paints nothing except
   // where a shadow falls. It must therefore NOT write depth. It used to, and
-  // because the FloorManager parks this plane at the ACTIVE floor's height
-  // (floorManager.ts, `recomputeStack`), that made it an invisible occluder
+  // because the FlatView parks this plane at the ACTIVE floor's height
+  // (flatView.ts, `recomputeStack`), that made it an invisible occluder
   // sitting directly above every lower storey. Transparent objects are sorted
   // back-to-front by centroid, so whether this plane drew before or after the
   // storey underneath it flipped with the camera angle, and whole stairs and

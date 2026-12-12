@@ -1,5 +1,7 @@
 import { type Grid } from "../core/grid";
-import { FloorManager } from "../core/floorManager";
+import { Flat } from "../core/flat";
+import type { Floor } from "../core/floor";
+import { FlatView } from "../scene/flatView";
 import { createScene, type SceneContext } from "../scene/sceneSetup";
 import { saveDraft } from "../core/draft";
 import { DEFAULT_COLS, DEFAULT_ROWS, canvas } from "./dom";
@@ -22,19 +24,23 @@ export function sizeGroundPlane(grid: Grid): void {
   groundPlane.scale.set(grid.worldWidth + margin, 1, grid.worldDepth + margin);
 }
 
-// ---- Floors ----
-// FloorManager creates floor 0 up front so the interaction layer can bind to
-// its grid/store; `attach` then activates it. Rooms + modules of a floor share
-// ONE occupancy map; each floor is fully independent of the others.
-export let floors: FloorManager;
-export let f0: FloorManager["active"];
+// ---- The flat and its scene ----
+// `flat` is the data (floors and what changes them); undo, saving and the unit
+// export read it alone. `flatView` draws it and holds the view state (active
+// floor, visibility, display views). The flat creates floor 0 up front so the
+// interaction layer can bind to its grid/store; `flatView.attach` then
+// activates it. Rooms + modules of a floor share ONE occupancy map.
+export let flat: Flat;
+export let flatView: FlatView;
+export let f0: Floor;
 
-/** Create the three.js scene on the page's canvas, and the floors in it. */
+/** Create the three.js scene on the page's canvas, the flat, and its view. */
 export function initScene(): void {
   ctx = createScene(canvas);
   ({ scene, camera, renderer, controls, groundPlane } = ctx);
-  floors = new FloorManager(scene, DEFAULT_COLS, DEFAULT_ROWS);
-  f0 = floors.active;
+  flat = new Flat(DEFAULT_COLS, DEFAULT_ROWS);
+  flatView = new FlatView(scene, flat);
+  f0 = flat.floors[0];
 }
 
 // ---- Undo/redo history ----
@@ -43,7 +49,7 @@ export function initScene(): void {
 // Created near the end of setup (restore depends on functions defined below);
 // controllers snapshot through this stable wrapper meanwhile.
 // Every mutating action calls this, entrances and doors included — a wider
-// net than `floors.onLayoutChange` (wired to the room STORE alone), so the
+// net than `flat.onLayoutChange` (wired to the room STORE alone), so the
 // flat's figures, its check chip, the empty state's drop hint and step 02's
 // gate (run 0027, `refreshFlatFigures` below) all piggyback on the SAME
 // single point rather than adding a second, narrower hook.

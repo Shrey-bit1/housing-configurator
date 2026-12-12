@@ -1,7 +1,7 @@
 import { tickGhostAnimations } from "../scene/ghostPreview";
 import { updateCutaway } from "../scene/cutaway";
 import { canvas } from "./dom";
-import { camera, controls, ctx, floors, renderer, scene } from "./scene";
+import { camera, controls, ctx, flat, flatView, renderer, scene } from "./scene";
 import { ghost } from "./interaction";
 import { graphView } from "./views";
 import { updateNorthBadge } from "./compass";
@@ -37,7 +37,7 @@ export function animate(): void {
   // Gesture motion first, so a tween and the frame that shows it agree.
   ghost.tick(dt);
   tickGhostAnimations(dt);
-  for (const f of floors.floors) floors.viewOf(f).gridView.tick(dt);
+  for (const f of flat.floors) flatView.viewOf(f).gridView.tick(dt);
   controls.update();
   updateCutaway(scene, camera.position, controls.target);
   updateNorthBadge();

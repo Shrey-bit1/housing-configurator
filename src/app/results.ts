@@ -7,7 +7,7 @@ import { outputLabel, type OutputKind, type OutputResult } from "../core/savePla
 import { projectFileText, unitFileText, projectFileName, unitFileName } from "../core/saveFiles";
 import * as W from "../core/words";
 import { whoLine, publishUnit, publishPreview, type FetchLike } from "../session/session";
-import { commitHistory, floors } from "./scene";
+import { commitHistory, flat } from "./scene";
 import { selection } from "./interaction";
 import { renderSidebar } from "./sidebar";
 import { syncNorthUI } from "./compass";
@@ -75,7 +75,7 @@ async function runSend(): Promise<void> {
   setSaveResult("publish", "pending", "sending…");
   saveGoBtn.disabled = true;
 
-  const built = buildUnitExport(floors, unitName, saveColorInput.value);
+  const built = buildUnitExport(flat, unitName, saveColorInput.value);
   if (!built.ok) {
     setSaveResult("publish", "failed", `not sent — ${built.reason}`);
     syncSaveDialog();
@@ -213,8 +213,8 @@ async function saveLibraryEntry(
  *  to decide whether an import has anything to destroy. */
 export function isEmptyProject(): boolean {
   return (
-    floors.floors.length <= 1 &&
-    floors.floors.every(
+    flat.floors.length <= 1 &&
+    flat.floors.every(
       (f) => f.store.instances.size === 0 && f.doors.length === 0 && f.entrances.length === 0
     )
   );
@@ -273,7 +273,7 @@ export function importProjectText(text: string): boolean {
   try {
     clearValidation();
     selection.deselect();
-    skippedRooms = floors.loadProject(parsed.data).skipped;
+    skippedRooms = flat.loadProject(parsed.data).skipped;
     renderSidebar();
     syncNorthUI(); // a loaded file carries its own north — reflect it on the dial
     commitHistory(); // importing a project is an undoable action
@@ -340,16 +340,16 @@ export function initResults(): void {
   saveProjectCopyBtn.addEventListener("click", () => {
     const n = saveDesignNumber();
     const text = projectFileText(
-      serializeProject(floors.floors, floors.northAngle, floors.orientationPreference)
+      serializeProject(flat.floors, flat.northAngle, flat.orientationPreference)
     );
     const name = projectFileName(n);
     downloadAs(URL.createObjectURL(new Blob([text], { type: "application/json" })), name, true);
-    setSaveResult("project", "written", `${name} saved — ${floors.floors.length} floor(s), ${text.length} bytes`);
+    setSaveResult("project", "written", `${name} saved — ${flat.floors.length} floor(s), ${text.length} bytes`);
   });
 
   saveUnitFileBtn.addEventListener("click", () => {
     const n = saveDesignNumber();
-    const built = buildUnitExport(floors, unitNameFor(n), saveColorInput.value);
+    const built = buildUnitExport(flat, unitNameFor(n), saveColorInput.value);
     if (!built.ok) {
       setSaveResult("unit", "failed", `not saved — ${built.reason}`);
       return;
@@ -367,7 +367,7 @@ export function initResults(): void {
     // it points at read the same (run 0043; `src/library/libraryNames.test.ts`
     // checks that pair). The unit file a person DOWNLOADS is built beside this
     // one with `unitNameFor` and is unchanged.
-    const built = buildUnitExport(floors, libraryNameFor(n), color);
+    const built = buildUnitExport(flat, libraryNameFor(n), color);
     if (!built.ok) {
       setSaveResult("library", "failed", `not written — ${built.reason}`);
       return;
