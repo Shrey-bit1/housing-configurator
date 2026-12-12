@@ -1,4 +1,3 @@
-import "./saveOpenMenu";
 import * as THREE from "three";
 import { worldNorthDir } from "../core/orientation";
 import { setCutawayEnabled } from "../scene/cutaway";
@@ -16,19 +15,8 @@ import { clearValidation } from "./validation";
 // drag continuously, but the WINDOWS only re-derive (and one undo snapshot is
 // taken) on RELEASE, per the commit-on-release convention. Changing north also
 // drops any stale validation report (it moves windows/orientation).
-let displayNorthAngle = floors.northAngle;
-const compassDial = createCompassDial({
-  onInput: (deg) => {
-    displayNorthAngle = deg; // badge follows the drag; windows wait for release
-  },
-  onCommit: (deg) => {
-    displayNorthAngle = deg;
-    floors.setNorthAngle(deg); // re-derives windows against the new north
-    clearValidation();
-    commitHistory(); // one snapshot per dial gesture (no-op if angle unchanged)
-  },
-});
-document.getElementById("compass-row")!.prepend(compassDial.el);
+let displayNorthAngle = 0;
+let compassDial: ReturnType<typeof createCompassDial>;
 
 /** Re-sync the dial + live badge angle to the model's north (after load/undo,
  *  which set `floors.northAngle` through the rebuild path). */
@@ -59,24 +47,12 @@ export function updateNorthBadge(): void {
 // Cutaway toggle (default ON = current dollhouse behaviour). Session view-state
 // only — never serialized, untouched by undo/load.
 export let cutawayOn = true;
-cutawayToggle.addEventListener("click", () => {
-  cutawayOn = !cutawayOn;
-  setCutawayEnabled(cutawayOn);
-  cutawayToggle.classList.toggle("active", cutawayOn);
-  syncDisplaySummary();
-});
 
 // "Show seeds" toggle (default OFF): thin outlines of each elastic room's
 // authored seed rectangle inside its grown shell (plan + 3D). Pure view
 // state — never serialized, untouched by undo/load.
-export const seedsToggle = document.getElementById("seeds-toggle") as HTMLButtonElement;
+export let seedsToggle: HTMLButtonElement;
 export let seedsOn = false;
-seedsToggle.addEventListener("click", () => {
-  seedsOn = !seedsOn;
-  floors.setSeedOutlinesVisible(seedsOn);
-  seedsToggle.classList.toggle("active", seedsOn);
-  syncDisplaySummary();
-});
 
 // "Structure" toggle (default OFF): renders the FIXED layer as built — wet
 // rooms and stairs whole — and drops every other space to a bare plate. Pure
@@ -91,18 +67,53 @@ seedsToggle.addEventListener("click", () => {
 // room through the same `baseColor` slot), so turning one on turns the other
 // off in the model; syncButtons re-reads the model rather than tracking the
 // pair here, which is what keeps the two buttons from disagreeing with it.
-const structureToggle = document.getElementById("structure-toggle") as HTMLButtonElement;
-const interfaceToggle = document.getElementById("interface-toggle") as HTMLButtonElement;
+let structureToggle: HTMLButtonElement;
+let interfaceToggle: HTMLButtonElement;
 function syncViewToggles(): void {
   structureToggle.classList.toggle("active", floors.structureViewOn);
   interfaceToggle.classList.toggle("active", floors.interfaceViewOn);
   syncDisplaySummary();
 }
-structureToggle.addEventListener("click", () => {
-  floors.setStructureView(!floors.structureViewOn);
-  syncViewToggles();
-});
-interfaceToggle.addEventListener("click", () => {
-  floors.setInterfaceView(!floors.interfaceViewOn);
-  syncViewToggles();
-});
+
+/** Create the compass dial, and wire the four Display toggles. */
+export function initCompass(): void {
+  displayNorthAngle = floors.northAngle;
+  compassDial = createCompassDial({
+    onInput: (deg) => {
+      displayNorthAngle = deg; // badge follows the drag; windows wait for release
+    },
+    onCommit: (deg) => {
+      displayNorthAngle = deg;
+      floors.setNorthAngle(deg); // re-derives windows against the new north
+      clearValidation();
+      commitHistory(); // one snapshot per dial gesture (no-op if angle unchanged)
+    },
+  });
+  document.getElementById("compass-row")!.prepend(compassDial.el);
+
+  cutawayToggle.addEventListener("click", () => {
+    cutawayOn = !cutawayOn;
+    setCutawayEnabled(cutawayOn);
+    cutawayToggle.classList.toggle("active", cutawayOn);
+    syncDisplaySummary();
+  });
+
+  seedsToggle = document.getElementById("seeds-toggle") as HTMLButtonElement;
+  seedsToggle.addEventListener("click", () => {
+    seedsOn = !seedsOn;
+    floors.setSeedOutlinesVisible(seedsOn);
+    seedsToggle.classList.toggle("active", seedsOn);
+    syncDisplaySummary();
+  });
+
+  structureToggle = document.getElementById("structure-toggle") as HTMLButtonElement;
+  interfaceToggle = document.getElementById("interface-toggle") as HTMLButtonElement;
+  structureToggle.addEventListener("click", () => {
+    floors.setStructureView(!floors.structureViewOn);
+    syncViewToggles();
+  });
+  interfaceToggle.addEventListener("click", () => {
+    floors.setInterfaceView(!floors.interfaceViewOn);
+    syncViewToggles();
+  });
+}

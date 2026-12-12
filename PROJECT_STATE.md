@@ -65,8 +65,10 @@ Dev-only helpers (behind `import.meta.env.DEV`, so none ship):
 
 ## File map
 
-`src/main.ts` is start-up only: forget on `?fresh`, restore the draft, first
-refresh of figures and step, show the landing, start the render loop. The
+`src/main.ts` is start-up only: it calls each `src/app/` file's init function
+in file-map order (`initDom` ... `initRender`, plus `renderSidebar` and
+`resetToExtent`), then forgets on `?fresh`, restores the draft, does the first
+refresh of figures and step, shows the landing, and starts the render loop. The
 wiring is in `src/app/`, one file per section of the former 2,566-line `main.ts`:
 
 | `src/app/` | Holds |
@@ -166,10 +168,10 @@ Other formats:
   never listed by name.
 - On-screen words come from `src/core/words.ts` (guide `docs/words.md`); a few
   are still inline in `src/app/selectionReadout.ts`.
-- `src/app/` start-up order: each file first imports the one before it
-  (`import "./dom"` in `scene.ts`, ...) and `main.ts` imports the last,
-  `render.ts`, so top-level code runs in file-map order. Insert a new file in
-  the chain where its code must run.
+- `src/app/` files only define things when loaded (no import is there to
+  keep an order); anything done at start-up goes in the file's `initX()`,
+  called from `src/main.ts` where it must run. Elements and objects made at
+  start-up are `export let`, assigned by the init.
 - A variable assigned from more than one file lives on `appState`
   (`src/app/state.ts`), since an import cannot be assigned; otherwise a plain
   `let` in its own file.

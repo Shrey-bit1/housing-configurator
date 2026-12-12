@@ -1,10 +1,8 @@
-import "./compass";
 import * as THREE from "three";
 import { setCutawayEnabled } from "../scene/cutaway";
 import { axoFrame } from "../core/previewFrame";
 import { canvas } from "./dom";
 import { camera, controls, ctx, floors, renderer, scene } from "./scene";
-import { resetToExtent } from "./views";
 import { cutawayOn, seedsOn } from "./compass";
 
 // ---- One axonometric for every flat (run 0024) ------------------------------
@@ -101,8 +99,3 @@ export function captureFlatPreview(): { dataUrl: string; bytes: number } {
     controls.update();
   }
 }
-
-// Initial view: frame whatever's on the (likely empty) starting floor instead
-// of a hardcoded camera position, so this stays correct however the default
-// grid size changes.
-resetToExtent();

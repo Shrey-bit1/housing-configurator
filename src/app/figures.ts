@@ -1,4 +1,3 @@
-import "./save";
 import * as THREE from "three";
 import { computeDwellingGraph } from "../core/adjacencyGraph";
 import { validate } from "../core/rules";
@@ -22,21 +21,21 @@ import { appState } from "./state";
 // TWO places render them, one per step, and never both at once: the bar's
 // strip (step 01) and the read-out under the drawing (step 02). One call
 // writes both, so they cannot drift.
-const figBar = document.getElementById("tb-figures") as HTMLElement;
-const figAreaEl = document.getElementById("fig-area") as HTMLElement;
-const figStoreysEl = document.getElementById("fig-storeys") as HTMLElement;
-const figGlazingEl = document.getElementById("fig-glazing") as HTMLElement;
-const figCheckEl = document.getElementById("fig-check") as HTMLButtonElement;
-const readoutEl = document.getElementById("flat-readout") as HTMLElement;
-export const frNameEl = document.getElementById("fr-name") as HTMLElement;
-const frAreaEl = document.getElementById("fr-area") as HTMLElement;
-const frStoreysEl = document.getElementById("fr-storeys") as HTMLElement;
-const frGlazingEl = document.getElementById("fr-glazing") as HTMLElement;
-const frRoomsEl = document.getElementById("fr-rooms") as HTMLElement;
-const frCheckEl = document.getElementById("fr-check") as HTMLButtonElement;
-const dropHintEl = document.getElementById("drop-hint") as unknown as SVGSVGElement;
-const dropHintShape = document.getElementById("drop-hint-shape") as unknown as SVGPolygonElement;
-const dropHintLabel = document.getElementById("drop-hint-label") as unknown as SVGTextElement;
+let figBar: HTMLElement;
+let figAreaEl: HTMLElement;
+let figStoreysEl: HTMLElement;
+let figGlazingEl: HTMLElement;
+let figCheckEl: HTMLButtonElement;
+let readoutEl: HTMLElement;
+export let frNameEl: HTMLElement;
+let frAreaEl: HTMLElement;
+let frStoreysEl: HTMLElement;
+let frGlazingEl: HTMLElement;
+let frRoomsEl: HTMLElement;
+let frCheckEl: HTMLButtonElement;
+let dropHintEl: SVGSVGElement;
+let dropHintShape: SVGPolygonElement;
+let dropHintLabel: SVGTextElement;
 
 /**
  * Trace the ACTIVE floor's grid onto the screen, so the empty state's hint is
@@ -266,7 +265,25 @@ export function refreshFlatFigures(): void {
   syncSaveDialog();
 }
 
-/** "Show me" and the chip are the same door into the layout report, which
- *  is the report Check Layout used to open from the bar. */
-figCheckEl.addEventListener("click", () => runCheck());
-frCheckEl.addEventListener("click", () => runCheck());
+/** Look up the figures' elements. "Show me" and the chip are the same door
+ *  into the layout report, which is the report Check Layout used to open from
+ *  the bar. */
+export function initFigures(): void {
+  figBar = document.getElementById("tb-figures") as HTMLElement;
+  figAreaEl = document.getElementById("fig-area") as HTMLElement;
+  figStoreysEl = document.getElementById("fig-storeys") as HTMLElement;
+  figGlazingEl = document.getElementById("fig-glazing") as HTMLElement;
+  figCheckEl = document.getElementById("fig-check") as HTMLButtonElement;
+  readoutEl = document.getElementById("flat-readout") as HTMLElement;
+  frNameEl = document.getElementById("fr-name") as HTMLElement;
+  frAreaEl = document.getElementById("fr-area") as HTMLElement;
+  frStoreysEl = document.getElementById("fr-storeys") as HTMLElement;
+  frGlazingEl = document.getElementById("fr-glazing") as HTMLElement;
+  frRoomsEl = document.getElementById("fr-rooms") as HTMLElement;
+  frCheckEl = document.getElementById("fr-check") as HTMLButtonElement;
+  dropHintEl = document.getElementById("drop-hint") as unknown as SVGSVGElement;
+  dropHintShape = document.getElementById("drop-hint-shape") as unknown as SVGPolygonElement;
+  dropHintLabel = document.getElementById("drop-hint-label") as unknown as SVGTextElement;
+  figCheckEl.addEventListener("click", () => runCheck());
+  frCheckEl.addEventListener("click", () => runCheck());
+}

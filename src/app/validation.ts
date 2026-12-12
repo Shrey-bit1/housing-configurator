@@ -1,4 +1,3 @@
-import "./preview";
 import { computeDwellingGraph } from "../core/adjacencyGraph";
 import { validate, computeEntranceDepths, type Violation } from "../core/rules";
 import { renderValidationPanel } from "../ui/validationPanel";
@@ -59,6 +58,8 @@ export function runCheck(): void {
 // drag-abort, selection-clear and plan-view exit (see the keydown handler),
 // and giving it a fourth meaning would make which one fires depend on state
 // the user cannot see.
-// A stale report is worse than none: drop it as soon as any floor's layout
-// changes (validation spans the whole dwelling now).
-floors.onLayoutChange = () => clearValidation();
+/** A stale report is worse than none: drop it as soon as any floor's layout
+ *  changes (validation spans the whole dwelling now). */
+export function initValidation(): void {
+  floors.onLayoutChange = () => clearValidation();
+}

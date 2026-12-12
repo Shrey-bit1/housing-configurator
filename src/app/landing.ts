@@ -1,4 +1,3 @@
-import "./steps";
 import * as THREE from "three";
 import { FloorManager } from "../core/floorManager";
 import { serializeProject } from "../core/projectIO";
@@ -34,8 +33,8 @@ export function groupUrl(): string {
     : BUILDING_APP_URL;
 }
 
-const landingEl = document.getElementById("landing") as HTMLElement;
-const landingDoors = document.getElementById("landing-doors") as HTMLElement;
+let landingEl: HTMLElement;
+let landingDoors: HTMLElement;
 
 /** Show the doors again without replaying run 0034's arrival. Coming back
  *  from the join form or the new-group form re-shows the same element, and a
@@ -46,20 +45,19 @@ function showLandingDoors(): void {
   landingDoors.classList.add("no-arrive");
   landingDoors.hidden = false;
 }
-const landingJoinForm = document.getElementById("landing-join-form") as HTMLFormElement;
-const landingStartLabel = document.getElementById("landing-start-label") as HTMLElement;
-const landingCode = document.getElementById("landing-code") as HTMLInputElement;
-const landingName = document.getElementById("landing-name") as HTMLInputElement;
-const landingWhy = document.getElementById("landing-join-why") as HTMLElement;
-const landingRecallLine = document.getElementById("landing-join-recall") as HTMLElement;
-const landingNewForm = document.getElementById("landing-new-form") as HTMLFormElement;
-const landingNewCode = document.getElementById("landing-new-code") as HTMLElement;
-const landingNewName = document.getElementById("landing-new-name") as HTMLInputElement;
-const landingNewWhy = document.getElementById("landing-new-why") as HTMLElement;
-const landingGroupLink = document.getElementById("landing-group") as HTMLAnchorElement;
-const landingStartAgain = document.getElementById("landing-start-again") as HTMLElement;
-const landingForgetBtn = document.getElementById("landing-forget") as HTMLButtonElement;
-landingForgetBtn.textContent = START_AGAIN;
+let landingJoinForm: HTMLFormElement;
+let landingStartLabel: HTMLElement;
+let landingCode: HTMLInputElement;
+let landingName: HTMLInputElement;
+let landingWhy: HTMLElement;
+let landingRecallLine: HTMLElement;
+let landingNewForm: HTMLFormElement;
+let landingNewCode: HTMLElement;
+let landingNewName: HTMLInputElement;
+let landingNewWhy: HTMLElement;
+let landingGroupLink: HTMLAnchorElement;
+let landingStartAgain: HTMLElement;
+let landingForgetBtn: HTMLButtonElement;
 
 export function showLanding(): void {
   landingEl.hidden = false;
@@ -125,129 +123,155 @@ function forgetAndStartAgain(): void {
 // record of what the six steps ARE, and `landingShared.test.ts` checks the
 // fragment's dots against it, so the two cannot drift apart either.
 
-landingForgetBtn.addEventListener("click", () => {
-  // One plain question, the app's usual confirm. A no wins nothing.
-  if (!window.confirm(FORGET_CONFIRM)) return;
-  forgetAndStartAgain();
-});
-
-document.getElementById("landing-start")!.addEventListener("click", () => {
-  hideLanding();
-  setStep("draw");
-});
-document.getElementById("landing-open")!.addEventListener("click", () => {
-  // The same picker the bar's Open menu uses. The landing hides only once a
-  // file actually loads, which `readAndImport` reports through `importProjectText`.
-  fileInput.click();
-});
-// Start a group: invent a code, start it in the store, show it back. A code
-// the store refuses is one somebody else already took, so it tries again with
-// another rather than telling the resident about a collision they did not cause.
-document.getElementById("landing-new")!.addEventListener("click", async () => {
-  landingDoors.hidden = true;
-  landingNewForm.hidden = false;
-  landingNewWhy.textContent = "";
-  landingNewCode.textContent = "…";
-  landingNewName.value = appState.session.resident;
-
-  const tried = new Set<string>();
-  let code: string | null = null;
-  for (let i = 0; i < 5 && code === null; i++) {
-    const candidate = inventCode((c) => tried.has(c));
-    if (candidate === null) break;
-    tried.add(candidate);
-    if (await startGroup(candidate)) code = candidate;
-  }
-  if (code === null) {
-    landingNewCode.textContent = "—";
-    landingNewWhy.textContent = W.COULD_NOT_START_GROUP;
-    return;
-  }
-  landingNewCode.textContent = code;
-  landingNewName.focus();
-});
-document.getElementById("landing-new-back")!.addEventListener("click", () => {
-  landingNewForm.hidden = true;
-  showLandingDoors();
-});
-landingNewForm.addEventListener("submit", (e) => {
-  e.preventDefault();
-  const next = { resident: landingNewName.value, code: normalizeCode(landingNewCode.textContent ?? "") };
-  const why = whyPublishDisabled(next);
-  if (why !== null) {
-    landingNewWhy.textContent = why;
-    return;
-  }
-  appState.session = next;
-  writeSession(sessionStorageArea, appState.session);
-  saveResidentInput.value = appState.session.resident;
-  saveCodeInput.value = appState.session.code;
-  syncSessionUI();
-  syncSaveDialog();
-  hideLanding();
-  setStep("draw");
-});
-document.getElementById("landing-join")!.addEventListener("click", () => {
-  landingDoors.hidden = true;
-  landingJoinForm.hidden = false;
-  landingCode.focus();
-});
-document.getElementById("landing-join-back")!.addEventListener("click", () => {
-  landingJoinForm.hidden = true;
-  showLandingDoors();
-});
-landingJoinForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  // The SAME two values the send panel's own fields hold, written through
-  // the same `writeSession`, so joining here and typing there leave state
-  // that cannot be told apart. `whyPublishDisabled` is reused as the one
-  // definition of "these two are usable".
-  const next = { resident: landingName.value, code: normalizeCode(landingCode.value) };
-  const why = whyPublishDisabled(next);
-  if (why !== null) {
-    landingWhy.textContent = why;
-    return;
-  }
-  // Joining means joining (run 0032). Before this a code nobody had started was
-  // conjured on the spot, so one typo started an empty group of one while the
-  // resident believed they had joined the twenty.
-  landingWhy.textContent = "";
-  const checked = await checkGroup(next.code);
-  if ("failure" in checked) {
-    landingWhy.textContent =
-      checked.failure === "absent"
-        ? storeAbsentText()
-        : W.couldNotAnswer(next.code);
-    return;
-  }
-  if (!checked.started) {
-    landingWhy.textContent = noSuchGroupText(next.code);
-    return;
-  }
-  appState.session = next;
-  writeSession(sessionStorageArea, appState.session);
-  saveResidentInput.value = appState.session.resident;
-  saveCodeInput.value = appState.session.code;
-  syncSessionUI();
-  syncSaveDialog();
-  hideLanding();
-  setStep("draw");
-});
 // The four "What to write" checkboxes went in run 0036, with the design number
 // and the Replace tick. All four were ticked by default, so one press wrote
 // four things and two of them landed in a resident's Downloads folder
 // uninvited. Three are now separate, named presses under More; the fourth is
 // the button itself.
 
-/** Once the colour is touched by hand it stops following the name hash, for
- *  the rest of the session. */
-appState.saveColorTouched = false;
-
 /** The three things a resident may still ask to have written, under More. The
  *  last two exist in the dev build only: a library entry is written by a Vite
  *  endpoint that no deployed build has. */
-export const saveProjectCopyBtn = document.getElementById("save-project-copy") as HTMLButtonElement;
-export const saveLibraryBtn = document.getElementById("save-library") as HTMLButtonElement;
-export const saveUnitFileBtn = document.getElementById("save-unit-file") as HTMLButtonElement;
-saveLibraryBtn.hidden = !import.meta.env.DEV;
-saveUnitFileBtn.hidden = !import.meta.env.DEV;
+export let saveProjectCopyBtn: HTMLButtonElement;
+export let saveLibraryBtn: HTMLButtonElement;
+export let saveUnitFileBtn: HTMLButtonElement;
+
+/** Look up the landing's elements and wire its doors and forms; first values
+ *  for the save column's colour and its three More buttons. */
+export function initLanding(): void {
+  landingEl = document.getElementById("landing") as HTMLElement;
+  landingDoors = document.getElementById("landing-doors") as HTMLElement;
+  landingJoinForm = document.getElementById("landing-join-form") as HTMLFormElement;
+  landingStartLabel = document.getElementById("landing-start-label") as HTMLElement;
+  landingCode = document.getElementById("landing-code") as HTMLInputElement;
+  landingName = document.getElementById("landing-name") as HTMLInputElement;
+  landingWhy = document.getElementById("landing-join-why") as HTMLElement;
+  landingRecallLine = document.getElementById("landing-join-recall") as HTMLElement;
+  landingNewForm = document.getElementById("landing-new-form") as HTMLFormElement;
+  landingNewCode = document.getElementById("landing-new-code") as HTMLElement;
+  landingNewName = document.getElementById("landing-new-name") as HTMLInputElement;
+  landingNewWhy = document.getElementById("landing-new-why") as HTMLElement;
+  landingGroupLink = document.getElementById("landing-group") as HTMLAnchorElement;
+  landingStartAgain = document.getElementById("landing-start-again") as HTMLElement;
+  landingForgetBtn = document.getElementById("landing-forget") as HTMLButtonElement;
+  landingForgetBtn.textContent = START_AGAIN;
+
+  landingForgetBtn.addEventListener("click", () => {
+    // One plain question, the app's usual confirm. A no wins nothing.
+    if (!window.confirm(FORGET_CONFIRM)) return;
+    forgetAndStartAgain();
+  });
+
+  document.getElementById("landing-start")!.addEventListener("click", () => {
+    hideLanding();
+    setStep("draw");
+  });
+  document.getElementById("landing-open")!.addEventListener("click", () => {
+    // The same picker the bar's Open menu uses. The landing hides only once a
+    // file actually loads, which `readAndImport` reports through `importProjectText`.
+    fileInput.click();
+  });
+  // Start a group: invent a code, start it in the store, show it back. A code
+  // the store refuses is one somebody else already took, so it tries again with
+  // another rather than telling the resident about a collision they did not cause.
+  document.getElementById("landing-new")!.addEventListener("click", async () => {
+    landingDoors.hidden = true;
+    landingNewForm.hidden = false;
+    landingNewWhy.textContent = "";
+    landingNewCode.textContent = "…";
+    landingNewName.value = appState.session.resident;
+
+    const tried = new Set<string>();
+    let code: string | null = null;
+    for (let i = 0; i < 5 && code === null; i++) {
+      const candidate = inventCode((c) => tried.has(c));
+      if (candidate === null) break;
+      tried.add(candidate);
+      if (await startGroup(candidate)) code = candidate;
+    }
+    if (code === null) {
+      landingNewCode.textContent = "—";
+      landingNewWhy.textContent = W.COULD_NOT_START_GROUP;
+      return;
+    }
+    landingNewCode.textContent = code;
+    landingNewName.focus();
+  });
+  document.getElementById("landing-new-back")!.addEventListener("click", () => {
+    landingNewForm.hidden = true;
+    showLandingDoors();
+  });
+  landingNewForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const next = { resident: landingNewName.value, code: normalizeCode(landingNewCode.textContent ?? "") };
+    const why = whyPublishDisabled(next);
+    if (why !== null) {
+      landingNewWhy.textContent = why;
+      return;
+    }
+    appState.session = next;
+    writeSession(sessionStorageArea, appState.session);
+    saveResidentInput.value = appState.session.resident;
+    saveCodeInput.value = appState.session.code;
+    syncSessionUI();
+    syncSaveDialog();
+    hideLanding();
+    setStep("draw");
+  });
+  document.getElementById("landing-join")!.addEventListener("click", () => {
+    landingDoors.hidden = true;
+    landingJoinForm.hidden = false;
+    landingCode.focus();
+  });
+  document.getElementById("landing-join-back")!.addEventListener("click", () => {
+    landingJoinForm.hidden = true;
+    showLandingDoors();
+  });
+  landingJoinForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    // The SAME two values the send panel's own fields hold, written through
+    // the same `writeSession`, so joining here and typing there leave state
+    // that cannot be told apart. `whyPublishDisabled` is reused as the one
+    // definition of "these two are usable".
+    const next = { resident: landingName.value, code: normalizeCode(landingCode.value) };
+    const why = whyPublishDisabled(next);
+    if (why !== null) {
+      landingWhy.textContent = why;
+      return;
+    }
+    // Joining means joining (run 0032). Before this a code nobody had started was
+    // conjured on the spot, so one typo started an empty group of one while the
+    // resident believed they had joined the twenty.
+    landingWhy.textContent = "";
+    const checked = await checkGroup(next.code);
+    if ("failure" in checked) {
+      landingWhy.textContent =
+        checked.failure === "absent"
+          ? storeAbsentText()
+          : W.couldNotAnswer(next.code);
+      return;
+    }
+    if (!checked.started) {
+      landingWhy.textContent = noSuchGroupText(next.code);
+      return;
+    }
+    appState.session = next;
+    writeSession(sessionStorageArea, appState.session);
+    saveResidentInput.value = appState.session.resident;
+    saveCodeInput.value = appState.session.code;
+    syncSessionUI();
+    syncSaveDialog();
+    hideLanding();
+    setStep("draw");
+  });
+
+  // Once the colour is touched by hand it stops following the name hash, for
+  // the rest of the session.
+  appState.saveColorTouched = false;
+
+  saveProjectCopyBtn = document.getElementById("save-project-copy") as HTMLButtonElement;
+  saveLibraryBtn = document.getElementById("save-library") as HTMLButtonElement;
+  saveUnitFileBtn = document.getElementById("save-unit-file") as HTMLButtonElement;
+  saveLibraryBtn.hidden = !import.meta.env.DEV;
+  saveUnitFileBtn.hidden = !import.meta.env.DEV;
+}

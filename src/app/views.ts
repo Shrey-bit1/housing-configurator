@@ -1,14 +1,9 @@
-import "./selectionReadout";
 import { computeDwellingGraph } from "../core/adjacencyGraph";
 import { GraphView } from "../ui/graphView";
 import * as W from "../core/words";
 import { cutawayToggle, displayBody, displayHeader, displaySummary, graphCanvas, graphFloorLabel, graphLegend, graphRelayoutBtn, graphToggleDepth, graphToggleTouch, modelViewBtn, resetBtn, shortcutsBtn, shortcutsClose, shortcutsPanel, topViewBtn, viewControls, viewToggle } from "./dom";
 import { controls, ctx, floors } from "./scene";
 import { seedsToggle } from "./compass";
-
-// ---- Shortcuts legend (static content in index.html; just a visibility toggle) ----
-shortcutsBtn.addEventListener("click", () => shortcutsPanel.classList.toggle("open"));
-shortcutsClose.addEventListener("click", () => shortcutsPanel.classList.remove("open"));
 
 // ---- Camera framing: zoom-to-extent + plan (top) view ----
 // "Zoom to extent" frames the camera on the actual content (all placed rooms/
@@ -23,7 +18,6 @@ export function resetToExtent(): void {
   }
   ctx.frameBox(floors.contentBox(), "axo");
 }
-resetBtn.addEventListener("click", resetToExtent);
 
 // ---- Plan (top) view ----
 // Looking straight down a multi-floor building only shows the topmost visible
@@ -95,28 +89,8 @@ export function exitPlanMode(): void {
   syncViewSegments();
 }
 
-modelViewBtn.addEventListener("click", () => {
-  setDiagramVisible(false);
-  exitPlanMode();
-  syncViewSegments();
-});
-topViewBtn.addEventListener("click", () => {
-  setDiagramVisible(false); // plan and diagram are exclusive
-  enterPlanMode();
-  syncViewSegments();
-});
-
 // ---- Bubble-diagram (adjacency graph) view ----
-export const graphView = new GraphView(
-  graphCanvas,
-  () => computeDwellingGraph(floors.floors),
-  () => floors.activeIndexValue,
-  graphFloorLabel,
-  graphLegend,
-  graphToggleTouch,
-  graphToggleDepth,
-  graphRelayoutBtn
-);
+export let graphView: GraphView;
 
 function setDiagramVisible(show: boolean): void {
   if (graphView.visible === show) return;
@@ -128,17 +102,50 @@ function setDiagramVisible(show: boolean): void {
   viewControls.style.display = hide; // cutaway toggle + compass dial
   syncViewSegments();
 }
-viewToggle.addEventListener("click", () => {
-  setDiagramVisible(true);
-  syncViewSegments();
-});
 
-// ---- Display card ----
-// Collapsed by default: the summary in the header is what makes that readable,
-// so the card only has to open when something is being changed.
-displayHeader.addEventListener("click", () => {
-  const open = !displayBody.classList.contains("open");
-  displayBody.classList.toggle("open", open);
-  displayHeader.setAttribute("aria-expanded", String(open));
-  displayHeader.classList.toggle("open", open);
-});
+/** Wire the shortcuts panel, Frame, the three view buttons and the Display
+ *  card, and create the bubble diagram. */
+export function initViews(): void {
+  // ---- Shortcuts legend (static content in index.html; just a visibility toggle) ----
+  shortcutsBtn.addEventListener("click", () => shortcutsPanel.classList.toggle("open"));
+  shortcutsClose.addEventListener("click", () => shortcutsPanel.classList.remove("open"));
+
+  resetBtn.addEventListener("click", resetToExtent);
+
+  modelViewBtn.addEventListener("click", () => {
+    setDiagramVisible(false);
+    exitPlanMode();
+    syncViewSegments();
+  });
+  topViewBtn.addEventListener("click", () => {
+    setDiagramVisible(false); // plan and diagram are exclusive
+    enterPlanMode();
+    syncViewSegments();
+  });
+
+  graphView = new GraphView(
+    graphCanvas,
+    () => computeDwellingGraph(floors.floors),
+    () => floors.activeIndexValue,
+    graphFloorLabel,
+    graphLegend,
+    graphToggleTouch,
+    graphToggleDepth,
+    graphRelayoutBtn
+  );
+
+  viewToggle.addEventListener("click", () => {
+    setDiagramVisible(true);
+    syncViewSegments();
+  });
+
+  // ---- Display card ----
+  // Collapsed by default: the summary in the header is what makes that readable,
+  // so the card only has to open when something is being changed.
+  displayHeader.addEventListener("click", () => {
+    const open = !displayBody.classList.contains("open");
+    displayBody.classList.toggle("open", open);
+    displayHeader.setAttribute("aria-expanded", String(open));
+    displayHeader.classList.toggle("open", open);
+  });
+}

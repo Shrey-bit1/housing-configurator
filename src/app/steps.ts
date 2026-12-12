@@ -1,4 +1,3 @@
-import "./figures";
 import { showToast } from "../ui/toast";
 import { canSend, NO_WAY_IN } from "../core/flatState";
 import { resetToExtent } from "./views";
@@ -12,10 +11,10 @@ import { openSaveDialog } from "./session";
 // it anyway says why rather than doing nothing.
 
 type Step = "draw" | "send";
-const stepDrawBtn = document.getElementById("step-draw") as HTMLButtonElement;
-const stepSendBtn = document.getElementById("step-send") as HTMLButtonElement;
-const forwardGoBtn = document.getElementById("forward-go") as HTMLButtonElement;
-const forwardWhyEl = document.getElementById("forward-why") as HTMLElement;
+let stepDrawBtn: HTMLButtonElement;
+let stepSendBtn: HTMLButtonElement;
+let forwardGoBtn: HTMLButtonElement;
+let forwardWhyEl: HTMLElement;
 let step: Step = "draw";
 
 export function setStep(next: Step): void {
@@ -60,9 +59,16 @@ export function syncStepTabs(): void {
   if (step === "send" && !open) setStep("draw");
 }
 
-stepDrawBtn.addEventListener("click", () => setStep("draw"));
-stepSendBtn.addEventListener("click", () => setStep("send"));
-// One way forward out of step 01 (run 0034). It goes through `setStep`, which
-// is the same refusal the bar's 02 gets, so an asleep press says why rather
-// than doing nothing.
-forwardGoBtn.addEventListener("click", () => setStep("send"));
+/** Look up the two step tabs and the forward button, and wire them. */
+export function initSteps(): void {
+  stepDrawBtn = document.getElementById("step-draw") as HTMLButtonElement;
+  stepSendBtn = document.getElementById("step-send") as HTMLButtonElement;
+  forwardGoBtn = document.getElementById("forward-go") as HTMLButtonElement;
+  forwardWhyEl = document.getElementById("forward-why") as HTMLElement;
+  stepDrawBtn.addEventListener("click", () => setStep("draw"));
+  stepSendBtn.addEventListener("click", () => setStep("send"));
+  // One way forward out of step 01 (run 0034). It goes through `setStep`, which
+  // is the same refusal the bar's 02 gets, so an asleep press says why rather
+  // than doing nothing.
+  forwardGoBtn.addEventListener("click", () => setStep("send"));
+}

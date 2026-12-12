@@ -1,4 +1,3 @@
-import "./interaction";
 import { buildPalette } from "../ui/palette";
 import * as W from "../core/words";
 import { sidebar } from "./dom";
@@ -111,4 +110,3 @@ export function renderSidebar(): void {
     }
   );
 }
-renderSidebar();

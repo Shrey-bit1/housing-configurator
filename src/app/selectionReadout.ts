@@ -1,4 +1,3 @@
-import "./sidebar";
 import { rotatedCells } from "../core/modules";
 import { type Cell } from "../core/grid";
 import { setHovered } from "../scene/moduleMesh";
@@ -90,25 +89,31 @@ function toggleDoubleHeight(instanceId: string): { ok: boolean; blockedBy?: Cell
 
 /** The double-height TOOL: arm it from the palette, click rooms, Escape to
  *  disarm — the same shape as the entrance and doorway tools. */
-export const doubleHeightController = new DoubleHeightController(
-  canvas,
-  picker,
-  () => floors.active,
-  toggleDoubleHeight,
-  // Hover feedback reuses the emissive the selection controller already uses,
-  // so an armed tool highlights a room exactly the way hovering one does.
-  (id) => {
-    if (doubleHeightHovered && doubleHeightHovered !== id) {
-      const prev = floors.active.store.instances.get(doubleHeightHovered);
-      if (prev) setHovered(prev.group, false, false);
+export let doubleHeightController: DoubleHeightController;
+
+/** Create the double-height tool. */
+export function initSelectionReadout(): void {
+  doubleHeightController = new DoubleHeightController(
+    canvas,
+    picker,
+    () => floors.active,
+    toggleDoubleHeight,
+    // Hover feedback reuses the emissive the selection controller already uses,
+    // so an armed tool highlights a room exactly the way hovering one does.
+    (id) => {
+      if (doubleHeightHovered && doubleHeightHovered !== id) {
+        const prev = floors.active.store.instances.get(doubleHeightHovered);
+        if (prev) setHovered(prev.group, false, false);
+      }
+      doubleHeightHovered = id;
+      if (id) {
+        const inst = floors.active.store.instances.get(id);
+        if (inst) setHovered(inst.group, true, false);
+      }
     }
-    doubleHeightHovered = id;
-    if (id) {
-      const inst = floors.active.store.instances.get(id);
-      if (inst) setHovered(inst.group, true, false);
-    }
-  }
-);
+  );
+}
+
 /** The room the double-height tool is hovering, so the previous one can be
  *  un-highlighted when the cursor moves on. */
 let doubleHeightHovered: string | null = null;

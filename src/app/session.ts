@@ -1,4 +1,3 @@
-import "./landing";
 import { sendButton, UNTITLED } from "../core/flatState";
 import { type ForgetfulStore } from "../core/draft";
 import { unitNameFor, nextFreeNumber } from "../library/naming";
@@ -13,21 +12,21 @@ import { appState } from "./state";
 // Two fields at the top of the save dialog, remembered in localStorage under
 // one key and shown in the top bar. A `?session=` in the URL wins over the
 // stored code and is stored. Neither is ever written into a project file.
-const saveWhoLineEl = document.getElementById("save-who-line") as HTMLElement;
-const saveWhoChangeBtn = document.getElementById("save-who-change") as HTMLButtonElement;
-const saveSessionFields = document.getElementById("save-session-fields") as HTMLElement;
+let saveWhoLineEl: HTMLElement;
+let saveWhoChangeBtn: HTMLButtonElement;
+let saveSessionFields: HTMLElement;
 /** Whether the resident asked to see the two fields again. Once open, they
  *  stay open for the visit: somebody who pressed "change" is mid-correction and
  *  should not have the fields fold under them on the next keystroke. */
 let whoFieldsOpen = false;
-export const saveResidentInput = document.getElementById("save-resident") as HTMLInputElement;
-export const saveCodeInput = document.getElementById("save-session") as HTMLInputElement;
+export let saveResidentInput: HTMLInputElement;
+export let saveCodeInput: HTMLInputElement;
 // The Replace tick went in run 0036. A flat belongs to whoever published it
 // (docs/store.md), and taking over somebody else's is no longer something a
 // resident can do from this screen. The store still refuses it with a 409,
 // which is reported as it comes.
-const tbSession = document.getElementById("tb-session") as HTMLElement;
-const tbCode = document.getElementById("tb-code") as HTMLElement;
+let tbSession: HTMLElement;
+let tbCode: HTMLElement;
 
 // Run 0025 folded these two fields behind a one-line summary once both were
 // set, which earned its place while they sat at the top of a save dialog
@@ -53,7 +52,6 @@ export const sessionStorageArea = (() => {
     return null;
   }
 })();
-appState.session = readSession(sessionStorageArea, location.search);
 
 /** The top-bar line and the Publish checkbox follow the two fields: while
  *  either is empty the checkbox is off, disabled, and its note says why; the
@@ -81,16 +79,29 @@ function onSessionInput(): void {
   syncSessionUI();
   syncSaveDialog();
 }
-saveWhoChangeBtn.addEventListener("click", () => {
-  whoFieldsOpen = true;
+
+/** Read who you are and which group (the address first), and show it in the
+ *  send panel's two fields and the top bar. */
+export function initSession(): void {
+  saveWhoLineEl = document.getElementById("save-who-line") as HTMLElement;
+  saveWhoChangeBtn = document.getElementById("save-who-change") as HTMLButtonElement;
+  saveSessionFields = document.getElementById("save-session-fields") as HTMLElement;
+  saveResidentInput = document.getElementById("save-resident") as HTMLInputElement;
+  saveCodeInput = document.getElementById("save-session") as HTMLInputElement;
+  tbSession = document.getElementById("tb-session") as HTMLElement;
+  tbCode = document.getElementById("tb-code") as HTMLElement;
+  appState.session = readSession(sessionStorageArea, location.search);
+  saveWhoChangeBtn.addEventListener("click", () => {
+    whoFieldsOpen = true;
+    syncSessionUI();
+    saveCodeInput.focus();
+  });
+  saveResidentInput.addEventListener("input", onSessionInput);
+  saveCodeInput.addEventListener("input", onSessionInput);
+  saveResidentInput.value = appState.session.resident;
+  saveCodeInput.value = appState.session.code;
   syncSessionUI();
-  saveCodeInput.focus();
-});
-saveResidentInput.addEventListener("input", onSessionInput);
-saveCodeInput.addEventListener("input", onSessionInput);
-saveResidentInput.value = appState.session.resident;
-saveCodeInput.value = appState.session.code;
-syncSessionUI();
+}
 
 /** The design number, chosen automatically (run 0036). */
 export function saveDesignNumber(): number {

@@ -1,4 +1,3 @@
-import "./fileDrop";
 import { History } from "../core/history";
 import { serializeProject, type ProjectFile } from "../core/projectIO";
 import { saveDraft } from "../core/draft";
@@ -58,65 +57,69 @@ function updateHistoryButtons(): void {
   redoBtn.disabled = !appState.history?.canRedo;
 }
 
-appState.history = new History(
-  () => JSON.stringify(serializeProject(floors.floors, floors.northAngle, floors.orientationPreference)),
-  restoreState,
-  updateHistoryButtons,
-  20
-);
-updateHistoryButtons();
+/** Create the undo history, and wire the undo and redo buttons and the
+ *  keyboard (Escape, Ctrl+Z/Y). */
+export function initUndo(): void {
+  appState.history = new History(
+    () => JSON.stringify(serializeProject(floors.floors, floors.northAngle, floors.orientationPreference)),
+    restoreState,
+    updateHistoryButtons,
+    20
+  );
+  updateHistoryButtons();
 
-undoBtn.addEventListener("click", () => appState.history?.undo());
-redoBtn.addEventListener("click", () => appState.history?.redo());
+  undoBtn.addEventListener("click", () => appState.history?.undo());
+  redoBtn.addEventListener("click", () => appState.history?.redo());
 
-window.addEventListener("keydown", (e) => {
-  // Don't hijack shortcuts while typing in the sidebar inputs.
-  const tag = (e.target as HTMLElement)?.tagName;
-  if (tag === "INPUT" || tag === "TEXTAREA") return;
+  window.addEventListener("keydown", (e) => {
+    // Don't hijack shortcuts while typing in the sidebar inputs.
+    const tag = (e.target as HTMLElement)?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA") return;
 
-  if (e.key === "Escape") {
-    // The single Escape arbitrator: one predictable key, checked in exactly
-    // this priority order — cancel an in-progress GESTURE first (palette
-    // ghost placement, a Shift+D duplicate ghost, or entrance/door-placement
-    // mode), then clear the SELECTION, then exit PLAN MODE.
-    // dragDrop/selection/entrance+doorController no longer listen for Escape
-    // themselves (see their class docs), so exactly one of these things
-    // happens per keypress, never more than one.
-    if (dragDrop.isDragging) {
-      dragDrop.cancelPlacement();
+    if (e.key === "Escape") {
+      // The single Escape arbitrator: one predictable key, checked in exactly
+      // this priority order — cancel an in-progress GESTURE first (palette
+      // ghost placement, a Shift+D duplicate ghost, or entrance/door-placement
+      // mode), then clear the SELECTION, then exit PLAN MODE.
+      // dragDrop/selection/entrance+doorController no longer listen for Escape
+      // themselves (see their class docs), so exactly one of these things
+      // happens per keypress, never more than one.
+      if (dragDrop.isDragging) {
+        dragDrop.cancelPlacement();
+        return;
+      }
+      if (selection.isDuplicating) {
+        selection.cancelDuplicate();
+        return;
+      }
+      if (entranceController.isActive) {
+        entranceController.cancel();
+        return;
+      }
+      if (doubleHeightController.isActive) {
+        doubleHeightController.cancel();
+        return;
+      }
+      if (doorController.isActive) {
+        doorController.cancel();
+        return;
+      }
+      if (selection.hasSelection) {
+        selection.deselect();
+        return;
+      }
+      if (planMode) exitPlanMode();
       return;
     }
-    if (selection.isDuplicating) {
-      selection.cancelDuplicate();
-      return;
-    }
-    if (entranceController.isActive) {
-      entranceController.cancel();
-      return;
-    }
-    if (doubleHeightController.isActive) {
-      doubleHeightController.cancel();
-      return;
-    }
-    if (doorController.isActive) {
-      doorController.cancel();
-      return;
-    }
-    if (selection.hasSelection) {
-      selection.deselect();
-      return;
-    }
-    if (planMode) exitPlanMode();
-    return;
-  }
 
-  if (!(e.ctrlKey || e.metaKey)) return;
-  const k = e.key.toLowerCase();
-  if (k === "z" && !e.shiftKey) {
-    e.preventDefault();
-    appState.history?.undo();
-  } else if (k === "y" || (k === "z" && e.shiftKey)) {
-    e.preventDefault();
-    appState.history?.redo();
-  }
-});
+    if (!(e.ctrlKey || e.metaKey)) return;
+    const k = e.key.toLowerCase();
+    if (k === "z" && !e.shiftKey) {
+      e.preventDefault();
+      appState.history?.undo();
+    } else if (k === "y" || (k === "z" && e.shiftKey)) {
+      e.preventDefault();
+      appState.history?.redo();
+    }
+  });
+}

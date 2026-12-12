@@ -1,4 +1,3 @@
-import "./undo";
 import { tickGhostAnimations } from "../scene/ghostPreview";
 import { updateCutaway } from "../scene/cutaway";
 import { canvas } from "./dom";
@@ -10,9 +9,12 @@ import { syncDropHint } from "./figures";
 import { instantMotion } from "./devLoader";
 
 // ---- Resize handling ----
-const resizeObserver = new ResizeObserver(() => ctx.handleResize());
-resizeObserver.observe(canvas);
-window.addEventListener("resize", () => ctx.handleResize());
+/** Keep the renderer sized to the canvas. */
+export function initRender(): void {
+  const resizeObserver = new ResizeObserver(() => ctx.handleResize());
+  resizeObserver.observe(canvas);
+  window.addEventListener("resize", () => ctx.handleResize());
+}
 
 // ---- Render loop ----
 /** Timestamp of the previous frame, for a real delta rather than an assumed
