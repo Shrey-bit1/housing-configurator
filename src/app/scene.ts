@@ -7,7 +7,7 @@ import { saveDraft } from "../core/draft";
 import { DEFAULT_COLS, DEFAULT_ROWS, canvas } from "./dom";
 import { refreshFlatFigures } from "./figures";
 import { draftStore } from "./session";
-import { appState } from "./state";
+import { undoHistory } from "./undo";
 
 // ---- Scene ----
 export let ctx: SceneContext;
@@ -54,7 +54,7 @@ export function initScene(): void {
 // gate (run 0027, `refreshFlatFigures` below) all piggyback on the SAME
 // single point rather than adding a second, narrower hook.
 export const commitHistory = () => {
-  const snapshot = appState.history?.commit() ?? null;
+  const snapshot = undoHistory?.commit() ?? null;
   refreshFlatFigures();
   // The flat is kept as you draw (run 0036). The SAME string the history just
   // took, so there is one serialization in the app and the draft cannot drift

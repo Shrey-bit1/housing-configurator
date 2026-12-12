@@ -2,13 +2,12 @@ import { Flat } from "../core/flat";
 import { serializeProject } from "../core/projectIO";
 import { forgetThisBrowser, remembersAnything, START_AGAIN, FORGET_CONFIRM } from "../core/draft";
 import * as W from "../core/words";
-import { readSession, writeSession, normalizeCode, whyPublishDisabled, landingRecall, inventCode, startGroup, noSuchGroupText, checkGroup, storeAbsentText } from "../session/session";
+import { normalizeCode, whyPublishDisabled, landingRecall, inventCode, startGroup, noSuchGroupText, checkGroup, storeAbsentText } from "../session/session";
 import { DEFAULT_COLS, DEFAULT_ROWS } from "./dom";
 import { setStep } from "./steps";
-import { draftStore, openSaveDialog, saveCodeInput, saveResidentInput, sessionStorageArea, syncSaveDialog, syncSessionUI } from "./session";
-import { fileInput, isEmptyProject } from "./results";
+import { draftStore, openSaveDialog, rereadSession, saveCodeInput, saveResidentInput, session, setSession, syncSaveDialog, syncSessionUI } from "./session";
+import { fileInput, isEmptyProject, resetSendState } from "./results";
 import { restoreState } from "./undo";
-import { appState } from "./state";
 
 // ---- The landing (run 0027) -------------------------------------------------
 // It covers the editor rather than replacing it, so the scene behind it is
@@ -27,8 +26,8 @@ const BUILDING_APP_URL = "http://localhost:5182/";
  *  is no group yet. One place, read by the landing's "Go to your group" and
  *  by step 02's button after a send (run 0034). */
 export function groupUrl(): string {
-  return appState.session.code
-    ? `${BUILDING_APP_URL}?session=${encodeURIComponent(appState.session.code)}`
+  return session.code
+    ? `${BUILDING_APP_URL}?session=${encodeURIComponent(session.code)}`
     : BUILDING_APP_URL;
 }
 
@@ -73,7 +72,7 @@ export function showLanding(): void {
   // One rule, one place (src/session/session.ts): a first visit shows two empty
   // fields and says nothing, and a return visit says plainly that it is picking
   // up rather than guessing at the person in front of it.
-  const recall = landingRecall(appState.session);
+  const recall = landingRecall(session);
   landingCode.value = recall.code;
   landingName.value = recall.name;
   landingRecallLine.textContent = recall.line;
@@ -101,10 +100,10 @@ export function hideLanding(): void {
  */
 function forgetAndStartAgain(): void {
   forgetThisBrowser(draftStore);
-  appState.session = readSession(sessionStorageArea, "");
-  saveResidentInput.value = appState.session.resident;
-  saveCodeInput.value = appState.session.code;
-  appState.sendState = "never";
+  rereadSession();
+  saveResidentInput.value = session.resident;
+  saveCodeInput.value = session.code;
+  resetSendState();
   // One floor, nothing on it, through `restoreState` rather than a second
   // rebuild path of its own.
   restoreState(
@@ -178,7 +177,7 @@ export function initLanding(): void {
     landingNewForm.hidden = false;
     landingNewWhy.textContent = "";
     landingNewCode.textContent = "…";
-    landingNewName.value = appState.session.resident;
+    landingNewName.value = session.resident;
 
     const tried = new Set<string>();
     let code: string | null = null;
@@ -208,10 +207,9 @@ export function initLanding(): void {
       landingNewWhy.textContent = why;
       return;
     }
-    appState.session = next;
-    writeSession(sessionStorageArea, appState.session);
-    saveResidentInput.value = appState.session.resident;
-    saveCodeInput.value = appState.session.code;
+    setSession(next);
+    saveResidentInput.value = session.resident;
+    saveCodeInput.value = session.code;
     syncSessionUI();
     syncSaveDialog();
     hideLanding();
@@ -254,19 +252,14 @@ export function initLanding(): void {
       landingWhy.textContent = noSuchGroupText(next.code);
       return;
     }
-    appState.session = next;
-    writeSession(sessionStorageArea, appState.session);
-    saveResidentInput.value = appState.session.resident;
-    saveCodeInput.value = appState.session.code;
+    setSession(next);
+    saveResidentInput.value = session.resident;
+    saveCodeInput.value = session.code;
     syncSessionUI();
     syncSaveDialog();
     hideLanding();
     setStep("draw");
   });
-
-  // Once the colour is touched by hand it stops following the name hash, for
-  // the rest of the session.
-  appState.saveColorTouched = false;
 
   saveProjectCopyBtn = document.getElementById("save-project-copy") as HTMLButtonElement;
   saveLibraryBtn = document.getElementById("save-library") as HTMLButtonElement;

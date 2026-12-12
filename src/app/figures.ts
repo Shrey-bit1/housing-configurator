@@ -3,14 +3,14 @@ import { computeDwellingGraph } from "../core/adjacencyGraph";
 import { validate } from "../core/rules";
 import { buildUnitExport } from "../core/unitExport";
 import { unitStats } from "../core/unitStats";
-import { flatPhase, afterEdit, showsDropHint, checksRun, DASH, EMPTY_HINT, type FlatPhase } from "../core/flatState";
+import { flatPhase, showsDropHint, checksRun, DASH, EMPTY_HINT, type FlatPhase } from "../core/flatState";
 import * as W from "../core/words";
 import { canvas } from "./dom";
 import { camera, flat, flatView } from "./scene";
 import { runCheck } from "./validation";
 import { syncStepTabs } from "./steps";
 import { syncSaveDialog } from "./session";
-import { appState } from "./state";
+import { sendStateAfterEdit } from "./results";
 
 // ---- The flat's own figures (run 0026 in the save column; run 0027 in the
 // top bar while drawing and under the drawing while sending) ----
@@ -170,6 +170,13 @@ function habitableRooms(): number {
  *  "can this be sent yet?" does not have to build the unit again. */
 export let phase: FlatPhase = "empty";
 
+/** What the layout check has to say about this flat, in the rules' own words.
+ *  Collected once in `refreshFlatFigures`, from the same violations the chip
+ *  counts and the report lists, and read by the one button rule (run 0036, the
+ *  words themselves in run 0038). The chip shows how many; the button shows
+ *  how many and, under it, which. This file is its one owner. */
+export let complaints: string[] = [];
+
 /**
  * Recomputed on every mutating action (`commitHistory`, above) and once at
  * startup: the phase, the three figures, the check chip, the drop hint and
@@ -187,7 +194,7 @@ export function refreshFlatFigures(): void {
   // A flat that has been edited has not been sent as it now stands, so step 02's
   // button goes back to being the send button and, if something DID go to the
   // group before this edit, says so underneath (run 0034, run 0035).
-  appState.sendState = afterEdit(appState.sendState);
+  sendStateAfterEdit();
   const rooms = placedRooms();
   const built = buildUnitExport(flat, "", "#000000");
   phase = flatPhase(rooms, built.ok);
@@ -226,14 +233,14 @@ export function refreshFlatFigures(): void {
   let cls: string;
   let title: string;
   if (!checksRun(phase)) {
-    appState.complaints = [];
+    complaints = [];
     // A hint, carrying no fault: it drops the pill outline entirely and
     // reads as the muted sentence FlatEmpty.dc.html shows in its card.
     label = EMPTY_HINT;
     cls = "chip chip-hint";
     title = EMPTY_HINT;
   } else if (!built.ok) {
-    appState.complaints = [built.reason];
+    complaints = [built.reason];
     label = "1 must fix";
     cls = "chip chip-acc";
     title = built.reason;
@@ -245,7 +252,7 @@ export function refreshFlatFigures(): void {
     // The same violations the chip counts and the report lists, kept for step
     // 02's button so the three can never disagree about what there is to look
     // at (run 0036, run 0038).
-    appState.complaints = hard.map((v) => v.description);
+    complaints = hard.map((v) => v.description);
     label = hard.length ? W.mustFixLabel(hard.length) : W.ALL_CHECKS_PASS;
     cls = hard.length ? "chip chip-acc" : "chip chip-ok";
     title = W.checkChipTooltip(hard.length ? hard[0].description : "");

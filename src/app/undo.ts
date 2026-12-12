@@ -11,7 +11,6 @@ import { syncNorthUI } from "./compass";
 import { clearValidation } from "./validation";
 import { refreshFlatFigures } from "./figures";
 import { draftStore } from "./session";
-import { appState } from "./state";
 
 // ---- Undo / redo (history) ----
 // Restore reuses the project-import rebuild path (flat.loadProject) minus the
@@ -52,15 +51,20 @@ export function restoreState(snapshot: string): void {
   saveDraft(draftStore, snapshot);
 }
 
+/** The undo stack, made by `initUndo`. This file is its one owner;
+ *  `commitHistory` (src/app/scene.ts) reads it to commit. Not named `history`,
+ *  which would hide `window.history`. */
+export let undoHistory: History | undefined;
+
 function updateHistoryButtons(): void {
-  undoBtn.disabled = !appState.history?.canUndo;
-  redoBtn.disabled = !appState.history?.canRedo;
+  undoBtn.disabled = !undoHistory?.canUndo;
+  redoBtn.disabled = !undoHistory?.canRedo;
 }
 
 /** Create the undo history, and wire the undo and redo buttons and the
  *  keyboard (Escape, Ctrl+Z/Y). */
 export function initUndo(): void {
-  appState.history = new History(
+  undoHistory = new History(
     () => JSON.stringify(serializeProject(flat.floors, flat.northAngle, flat.orientationPreference)),
     restoreState,
     updateHistoryButtons,
@@ -68,8 +72,8 @@ export function initUndo(): void {
   );
   updateHistoryButtons();
 
-  undoBtn.addEventListener("click", () => appState.history?.undo());
-  redoBtn.addEventListener("click", () => appState.history?.redo());
+  undoBtn.addEventListener("click", () => undoHistory?.undo());
+  redoBtn.addEventListener("click", () => undoHistory?.redo());
 
   window.addEventListener("keydown", (e) => {
     // Don't hijack shortcuts while typing in the sidebar inputs.
@@ -116,10 +120,10 @@ export function initUndo(): void {
     const k = e.key.toLowerCase();
     if (k === "z" && !e.shiftKey) {
       e.preventDefault();
-      appState.history?.undo();
+      undoHistory?.undo();
     } else if (k === "y" || (k === "z" && e.shiftKey)) {
       e.preventDefault();
-      appState.history?.redo();
+      undoHistory?.redo();
     }
   });
 }

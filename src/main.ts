@@ -5,7 +5,6 @@
 import { showToast } from "./ui/toast";
 import { showsLanding } from "./core/flatState";
 import { readDraft, forgetThisBrowser, asksToForget, withoutFresh, DRAFT_RESTORED } from "./core/draft";
-import { readSession } from "./session/session";
 import { initDom } from "./app/dom";
 import { initScene } from "./app/scene";
 import { initInteraction } from "./app/interaction";
@@ -19,14 +18,13 @@ import { initSave } from "./app/save";
 import { initFigures, refreshFlatFigures } from "./app/figures";
 import { initSteps, setStep } from "./app/steps";
 import { initLanding, showLanding } from "./app/landing";
-import { draftStore, initSession, openSaveDialog, sessionStorageArea } from "./app/session";
+import { draftStore, initSession, openSaveDialog, rereadSession } from "./app/session";
 import { initResults } from "./app/results";
 import { initLibrary } from "./app/library";
 import { initDevLoader } from "./app/devLoader";
 import { initFileDrop } from "./app/fileDrop";
 import { initUndo, restoreState } from "./app/undo";
 import { animate, initRender } from "./app/render";
-import { appState } from "./app/state";
 
 initDom(); // the landing fragment, then every element lookup
 initScene(); // three.js scene, the flat and its view
@@ -64,8 +62,7 @@ initRender(); // resize handling
 // because it calls the same one function.
 if (asksToForget(location.search)) {
   forgetThisBrowser(draftStore);
-  appState.session = readSession(sessionStorageArea, "");
-  // `window.history`, because `appState.history` is the undo stack.
+  rereadSession();
   window.history.replaceState(null, "", withoutFresh(location.href));
 }
 

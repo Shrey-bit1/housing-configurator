@@ -5,7 +5,7 @@ import { storeAbsentText } from "../session/session";
 import { viewport } from "./dom";
 import { UNITS_MANIFEST_URL } from "./save";
 import { importProjectText } from "./results";
-import { appState } from "./state";
+import { session } from "./session";
 
 // ---- Unit library browser (docs/library-format.md) ----
 // The browser is the self-contained src/library module: it takes the manifest
@@ -15,6 +15,26 @@ import { appState } from "./state";
 // about this app's formats.
 export let unitBrowser: UnitBrowser;
 
+/**
+ * The id of the library entry whose copy is currently open, or null.
+ *
+ * The editor holds a COPY of a library flat and deliberately forgets where it
+ * came from, so that saving it later adds a new entry rather than overwriting
+ * one (see `onOpen` below). That is right for saving and wrong for deleting:
+ * the library's Delete control has to refuse the flat on screen, and nothing
+ * else in the app knows which one that is. So this records it, set only after a
+ * library open succeeds and cleared by `forgetOpenLibraryUnit`, which
+ * `importProjectText` (src/app/results.ts) calls: the one function every
+ * project replacement goes through, so any other import drops it. This file is
+ * its one owner.
+ */
+let openLibraryUnitId: string | null = null;
+
+/** The flat on screen no longer comes from a library entry. */
+export function forgetOpenLibraryUnit(): void {
+  openLibraryUnitId = null;
+}
+
 /** Create the library panel and wire the Units button. */
 export function initLibrary(): void {
   unitBrowser = createUnitBrowser({
@@ -23,10 +43,10 @@ export function initLibrary(): void {
     // The neighbours' flats (run 0023): the store's poll and one-flat calls on
     // this origin, for whatever session code is set at refresh time.
     session: {
-      stateUrl: () => (appState.session.code ? `/api/session/${encodeURIComponent(appState.session.code)}` : null),
-      flatUrl: (id) => `/api/session/${encodeURIComponent(appState.session.code)}/flats/${encodeURIComponent(id)}`,
-      previewUrl: (id) => `/api/session/${encodeURIComponent(appState.session.code)}/flats/${encodeURIComponent(id)}/preview`,
-      residentName: () => appState.session.resident.trim(),
+      stateUrl: () => (session.code ? `/api/session/${encodeURIComponent(session.code)}` : null),
+      flatUrl: (id) => `/api/session/${encodeURIComponent(session.code)}/flats/${encodeURIComponent(id)}`,
+      previewUrl: (id) => `/api/session/${encodeURIComponent(session.code)}/flats/${encodeURIComponent(id)}/preview`,
+      residentName: () => session.resident.trim(),
     },
     // Rename is DEV-ONLY for the same reason saving is: the manifest lives on
     // disk beside the units and only the dev server can write it. Omitting the
@@ -60,7 +80,7 @@ export function initLibrary(): void {
         }
       : undefined,
     storeAbsentText,
-    openUnitId: () => appState.openLibraryUnitId,
+    openUnitId: () => openLibraryUnitId,
     onOpen: (file, source) => {
       file
         .text()
@@ -82,7 +102,7 @@ export function initLibrary(): void {
           if (importProjectText(JSON.stringify(src))) {
             // AFTER the import, which clears this: a library card's open is the
             // one path that sets it, so the Delete control can refuse this flat.
-            if ("areaM2" in source) appState.openLibraryUnitId = source.id;
+            if ("areaM2" in source) openLibraryUnitId = source.id;
             unitBrowser.close();
           }
         })

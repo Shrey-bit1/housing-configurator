@@ -94,7 +94,6 @@ wiring is in `src/app/`, one file per section of the former 2,566-line `main.ts`
 | `fileDrop.ts` | dropping a `.json` onto the viewport |
 | `undo.ts` | `restoreState`, the `History`, Escape and Ctrl+Z/Y |
 | `render.ts` | resize handling; `animate` |
-| `state.ts` | `appState`: the 7 variables more than one file assigns |
 
 Rest of `src/`:
 
@@ -173,8 +172,7 @@ Other formats:
   (`src/app/scene.ts`): it snapshots for undo (`src/core/history.ts`, 20 steps)
   and saves the draft. Undo restores via `restoreState` (`src/app/undo.ts`),
   the same rebuild an import uses.
-- View state (camera, active floor, floor visibility, plan mode, display
-  toggles) is never saved.
+- View state (camera, active floor, visibility, plan mode, toggles) is never saved.
 - Walls are true-height geometry; stairs are the only element scaled to fit.
 - Rules are data in `RULES` (`src/core/rules.ts`); room types via `ctx.is.*`,
   never listed by name.
@@ -183,10 +181,12 @@ Other formats:
 - `src/app/` files only define things when loaded; anything done at start-up
   goes in the file's `initX()`, called from `src/main.ts` where it must run.
   Elements and objects made at start-up are `export let`, assigned by the init.
-- A variable assigned from more than one file lives on `appState`
-  (`src/app/state.ts`); otherwise a plain `let` in its own file.
-- Line endings: LF in git, CRLF on Windows disk (`.gitattributes`).
-- Tests: guidelines in `bottom-up-design/tests/README.md`.
+- Each piece of app state has one owner file that alone assigns it (`export
+  let`; others read it or call the owner): `undoHistory` (`undo.ts`); `session`
+  (`setSession`, `rereadSession`), design number (`session.ts`); `sendState`
+  (`sendStateAfterEdit`, `resetSendState`), `saveColorTouched` (`results.ts`);
+  `phase`, `complaints` (`figures.ts`); open library entry (`library.ts`).
+- LF in git, CRLF on Windows disk (`.gitattributes`). Tests: `../bottom-up-design/tests/`.
 - After a `rules.ts` change, regenerate `docs/rules-reference.html` and its PDF
   (`python docs/build-pdf.py ...`).
 

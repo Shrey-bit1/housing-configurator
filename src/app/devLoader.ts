@@ -7,10 +7,10 @@ import { renderSidebar } from "./sidebar";
 import { enterPlanMode, exitPlanMode, planMode } from "./views";
 import { syncNorthUI } from "./compass";
 import { captureFlatPreview } from "./preview";
-import { readAndImport } from "./results";
+import { readAndImport, sendState } from "./results";
 import { computeDwellingGraph } from "../core/adjacencyGraph";
 import { validate } from "../core/rules";
-import { appState } from "./state";
+import { session } from "./session";
 import { phase } from "./figures";
 
 /** Dev hook switch, read by the render loop (`src/app/render.ts`): when true
@@ -80,8 +80,8 @@ export function initDevLoader(): void {
         return {
           ready: isReady(),
           phase,
-          send: appState.sendState,
-          group: appState.session?.code || null,
+          send: sendState,
+          group: session?.code || null,
           floors: flat.floors.map((f) => {
             const rooms: Record<string, number> = {};
             for (const inst of f.store.instances.values())

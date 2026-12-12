@@ -4,6 +4,7 @@ import { buildUnitExport, type DwellingUnitFile } from "../core/unitExport";
 import { slugifyUnitName } from "../library/ids";
 import { unitNameFor, libraryNameFor, libraryIdFor, findLibraryEntry } from "../library/naming";
 import { outputLabel, type OutputKind, type OutputResult } from "../core/savePlan";
+import { afterEdit, type SendState } from "../core/flatState";
 import { projectFileText, unitFileText, projectFileName, unitFileName } from "../core/saveFiles";
 import * as W from "../core/words";
 import { whoLine, publishUnit, publishPreview, type FetchLike } from "../session/session";
@@ -15,9 +16,33 @@ import { captureFlatPreview } from "./preview";
 import { clearValidation } from "./validation";
 import { downloadAs, saveColorInput, saveGoBtn, saveResultsEl } from "./save";
 import { groupUrl, hideLanding, saveLibraryBtn, saveProjectCopyBtn, saveUnitFileBtn, showLanding } from "./landing";
-import { readManifestEntries, saveDesignNumber, syncSaveDialog } from "./session";
-import { unitBrowser } from "./library";
-import { appState } from "./state";
+import { readManifestEntries, saveDesignNumber, session, syncSaveDialog } from "./session";
+import { forgetOpenLibraryUnit, unitBrowser } from "./library";
+
+// ---- How far this flat has got towards the group ---------------------------
+// In this visit (run 0034, a third state in run 0035). It is what turns step
+// 02's one red button from the send button into the way to the group, and what
+// puts the line under it saying the group is looking at an older flat. ONE
+// value: the rules that read it are `sendButtonLabel` and `staleNotice` in
+// src/core/flatState.ts, and `afterEdit` is the only thing that moves it on an
+// edit. This file is its one owner: `runSend` sets "sent", and other files call
+// `sendStateAfterEdit` or `resetSendState`.
+export let sendState: SendState = "never";
+
+/** An edit to the flat moves the send state on (`afterEdit`). */
+export function sendStateAfterEdit(): void {
+  sendState = afterEdit(sendState);
+}
+
+/** Nothing of this flat has been sent ("Start again"). */
+export function resetSendState(): void {
+  sendState = "never";
+}
+
+/** Once the colour is touched by hand it stops following the name hash, for
+ *  the rest of the session. Set by the colour field's listener in
+ *  `initResults`, read by `syncSaveDialog`. */
+export let saveColorTouched = false;
 
 // ---- Result lines -----------------------------------------------------------
 // One per selected output, in the dialog rather than as toasts, because a unit
@@ -85,31 +110,31 @@ async function runSend(): Promise<void> {
   const id = slugifyUnitName(unitName);
   const text = unitFileText(built.file);
   const doFetch: FetchLike = (url, init) => fetch(url, init);
-  const r = await publishUnit(doFetch, "", appState.session, id, unitName, text, false);
+  const r = await publishUnit(doFetch, "", session, id, unitName, text, false);
   if (r.ok) {
     // Words, run 0026: "Sent to <code> as <label>", the brief's exact phrasing.
     // The version shows only when it moved, since "version 1" says nothing a
     // first send does not already imply.
-    let line = W.sentTo(appState.session.code, r.label);
+    let line = W.sentTo(session.code, r.label);
     if (r.version > 1) line += `, version ${r.version}`;
     // The axonometric follows to the SAME id. A failed preview is noted on the
     // same line and never undoes the flat itself.
     const preview = captureFlatPreview();
     if (preview.dataUrl.startsWith("data:image/jpeg") && preview.bytes >= 1000) {
       const jpeg = await fetch(preview.dataUrl).then((res) => res.blob());
-      const pr = await publishPreview(doFetch, "", appState.session.code, r.id, jpeg);
+      const pr = await publishPreview(doFetch, "", session.code, r.id, jpeg);
       if (!pr.ok) line += ` (preview not sent — ${pr.reason})`;
     } else {
       line += ` (preview not sent — read back ${preview.bytes} bytes)`;
     }
     line += " · open Units to see your group.";
     setSaveResult("publish", "written", line);
-    appState.sendState = "sent"; // the button now reads "Go to your group"
+    sendState = "sent"; // the button now reads "Go to your group"
     void unitBrowser.refresh(); // an open panel shows the neighbours' list with this flat in it
   } else {
     const detail =
       r.ownerResident !== undefined
-        ? `not sent — ${r.ownerResident} already has ${unitName} in ${appState.session.code}`
+        ? `not sent — ${r.ownerResident} already has ${unitName} in ${session.code}`
         : `not sent — ${r.status ? `${r.status} ` : ""}${r.reason}`;
     setSaveResult("publish", "failed", detail);
   }
@@ -223,19 +248,10 @@ export function isEmptyProject(): boolean {
 /** Validate, confirm, then load — keeping the app's state intact on any failure.
  *  Returns true when a project was actually loaded (the unit browser closes
  *  itself only then; a declined confirm leaves it open). */
-/**
- * The id of the library entry whose copy is currently open, or null.
- *
- * The editor holds a COPY of a library flat and deliberately forgets where it
- * came from, so that saving it later adds a new entry rather than overwriting
- * one (see `onOpen` below). That is right for saving and wrong for deleting:
- * the library's Delete control has to refuse the flat on screen, and nothing
- * else in the app knows which one that is. So this records it, set only after a
- * library open succeeds and cleared here, at the one function every project
- * replacement goes through, which means any other import drops it.
- */
 export function importProjectText(text: string): boolean {
-  appState.openLibraryUnitId = null;
+  // Every project replacement comes through here, so any import other than a
+  // library open drops the record of which library entry is on screen.
+  forgetOpenLibraryUnit();
   let parsed;
   try {
     parsed = parseProject(text);
@@ -331,7 +347,7 @@ export let fileInput: HTMLInputElement;
  *  picker. */
 export function initResults(): void {
   saveColorInput.addEventListener("input", () => {
-    appState.saveColorTouched = true;
+    saveColorTouched = true;
     syncSaveDialog();
   });
 
@@ -375,21 +391,19 @@ export function initResults(): void {
     void saveLibraryEntry(libraryNameFor(n), libraryIdFor(n), color, built.file);
   });
   saveGoBtn.addEventListener("click", () => {
-    if (appState.sendState === "sent") {
+    if (sendState === "sent") {
       window.open(groupUrl(), "_blank", "noopener");
       return;
     }
     // There is no group yet, so there is nowhere to send. The landing's join is
     // where that is answered, and it is where the button goes (run 0036).
-    if (!whoLine(appState.session).ready) {
+    if (!whoLine(session).ready) {
       showLanding();
       document.getElementById("landing-join")!.click();
       return;
     }
     void runSend();
   });
-
-  appState.openLibraryUnitId = null;
 
   fileInput = document.createElement("input");
   fileInput.type = "file";
