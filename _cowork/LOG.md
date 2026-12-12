@@ -61,3 +61,4 @@ reports with no originating prompt. See `.claude/bridge/PROTOCOL.md`.
 | 0049 | 2026-12-11 | Old tests out, the dev hook ready for a browser suite | complete | 0049-old-tests-out-dev-hook-ready.report.md |
 | 0050 | 2026-12-12 | The rules, and one check for every run | complete | 0050-the-rules-and-one-check.report.md |
 | 0051 | 2026-12-12 | Start-up in one place | complete | 0051-start-up-in-one-place.report.md |
+| 0052 | 2026-12-12 | Placed rooms are data | complete | 0052-placed-rooms-are-data.report.md |
