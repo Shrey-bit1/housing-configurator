@@ -96,19 +96,19 @@ export function initSelectionReadout(): void {
   doubleHeightController = new DoubleHeightController(
     canvas,
     picker,
-    () => floors.active,
+    () => floors.activeView.rooms,
     toggleDoubleHeight,
     // Hover feedback reuses the emissive the selection controller already uses,
     // so an armed tool highlights a room exactly the way hovering one does.
     (id) => {
       if (doubleHeightHovered && doubleHeightHovered !== id) {
         const prev = floors.active.store.instances.get(doubleHeightHovered);
-        if (prev) setHovered(floors.active.rooms.objectOf(prev.id), false, false);
+        if (prev) setHovered(floors.activeView.rooms.objectOf(prev.id), false, false);
       }
       doubleHeightHovered = id;
       if (id) {
         const inst = floors.active.store.instances.get(id);
-        if (inst) setHovered(floors.active.rooms.objectOf(inst.id), true, false);
+        if (inst) setHovered(floors.activeView.rooms.objectOf(inst.id), true, false);
       }
     }
   );

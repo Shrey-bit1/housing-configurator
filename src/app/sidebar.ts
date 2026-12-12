@@ -22,7 +22,7 @@ export function renderSidebar(): void {
         selection.deselect();
         clearValidation();
         f.grid.resize(cols, rows);
-        f.gridView.rebuild();
+        floors.viewOf(f).gridView.rebuild();
         sizeGroundPlane(f.grid);
         const culled = f.store.reconcileAfterResize();
         if (culled.length > 0) {

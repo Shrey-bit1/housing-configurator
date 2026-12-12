@@ -1,5 +1,5 @@
 import type { Picker } from "./picker";
-import type { Floor } from "../core/floor";
+import type { RoomsView } from "../scene/roomsView";
 import type { Cell } from "../core/grid";
 
 /**
@@ -27,7 +27,8 @@ export class DoubleHeightController {
   constructor(
     private canvas: HTMLCanvasElement,
     private picker: Picker,
-    private getFloor: () => Floor,
+    /** The active floor's room objects. */
+    private getRooms: () => RoomsView,
     /** Toggle the mark. Returns the blocked cells when it refused, so the
      *  caller can say which ones; an empty array means it committed. */
     private onToggle: (instanceId: string) => { ok: boolean; blockedBy?: Cell[] },
@@ -61,11 +62,11 @@ export class DoubleHeightController {
   /** The room under the cursor, or null. Only rooms can be marked, so a
    *  connector, a stair or a piece of furniture reads as nothing here. */
   private roomAt(e: PointerEvent): string | null {
-    const floor = this.getFloor();
-    const hit = this.picker.groupAt(e.clientX, e.clientY, floor.rooms.groups);
+    const rooms = this.getRooms();
+    const hit = this.picker.groupAt(e.clientX, e.clientY, rooms.groups);
     // `instanceFromObject` is the rooms view's hit → instance resolver, the same
     // one selection uses, so a click on a wall or a prop resolves to its room.
-    const inst = floor.rooms.instanceFromObject(hit);
+    const inst = rooms.instanceFromObject(hit);
     if (!inst || inst.def.category !== "room" || inst.def.cluster) return null;
     return inst.id;
   }

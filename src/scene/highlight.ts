@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { Floor } from "../core/floor";
+import type { FloorView } from "./floorView";
 import { parseDwellingNodeId } from "../core/adjacencyGraph";
 import {
   SEVERITY_COLORS,
@@ -26,12 +26,12 @@ const EMISSIVE_INTENSITY = 0.55;
  *  cluster shell is several separate meshes, so this can return more than
  *  one). Shared by `applyRoomHighlights` and the hover-emphasis functions
  *  below so both resolve ids identically. */
-function resolveNodeMaterials(floors: Floor[], id: string): THREE.MeshStandardMaterial[] {
+function resolveNodeMaterials(floors: FloorView[], id: string): THREE.MeshStandardMaterial[] {
   const { floor: fi, rawId } = parseDwellingNodeId(id);
   const floor = floors[fi];
   if (!floor) return [];
 
-  const inst = floor.store.instances.get(rawId);
+  const inst = floor.floor.store.instances.get(rawId);
   if (inst) {
     const mat = floor.rooms.objectOf(rawId).userData.material as THREE.MeshStandardMaterial | undefined;
     return mat ? [mat] : [];
@@ -47,7 +47,7 @@ function resolveNodeMaterials(floors: Floor[], id: string): THREE.MeshStandardMa
 }
 
 /** Every marker material belonging to dwelling entrance `id`. */
-function resolveEntranceMaterials(floors: Floor[], id: string): THREE.MeshStandardMaterial[] {
+function resolveEntranceMaterials(floors: FloorView[], id: string): THREE.MeshStandardMaterial[] {
   const { floor: fi, rawId } = parseDwellingNodeId(id);
   const floor = floors[fi];
   if (!floor) return [];
@@ -63,7 +63,7 @@ function resolveEntranceMaterials(floors: Floor[], id: string): THREE.MeshStanda
 
 /** Apply highlights for `violations` to every floor's room/cluster/stair shells
  *  and any implicated entrance markers. */
-export function applyRoomHighlights(floors: Floor[], violations: Violation[]): void {
+export function applyRoomHighlights(floors: FloorView[], violations: Violation[]): void {
   clearRoomHighlights(floors);
 
   // Worst severity per implicated dwelling node id (rooms/clusters/stairs).
@@ -100,7 +100,7 @@ let hoverMats: THREE.MeshStandardMaterial[] = [];
 
 /** Emphasize a hovered violation's targets (both node/cluster/stair shells
  *  and entrance markers) on top of the normal tier highlight. */
-export function setHoverEmphasis(floors: Floor[], nodeIds: string[], entranceIds: string[]): void {
+export function setHoverEmphasis(floors: FloorView[], nodeIds: string[], entranceIds: string[]): void {
   clearHoverEmphasis();
   const mats = new Set<THREE.MeshStandardMaterial>();
   for (const id of nodeIds) for (const m of resolveNodeMaterials(floors, id)) mats.add(m);
@@ -123,7 +123,7 @@ export function clearHoverEmphasis(): void {
 }
 
 /** Restore every material tinted on any floor back to its prior look. */
-export function clearRoomHighlights(floors: Floor[]): void {
+export function clearRoomHighlights(floors: FloorView[]): void {
   for (const floor of floors) {
     floor.group.traverse((o) => {
       const mat = (o as THREE.Mesh).material;

@@ -32,6 +32,8 @@ export class DoorController {
     private picker: Picker,
     private controls: OrbitControls,
     private getFloor: () => Floor,
+    /** The object the ghost is drawn into: the active floor's view group. */
+    private getLayer: () => THREE.Object3D,
     /** Cell → space token for the active floor (FloorManager.doorTargets). */
     private getTargets: () => Map<string, string>,
     private onPlaced: () => void,
@@ -149,7 +151,7 @@ export class DoorController {
       this.candidate.valid ? VALID : INVALID
     );
     this.preview = mesh;
-    floor.group.add(mesh);
+    this.getLayer().add(mesh);
   }
 
   private clearPreview(): void {

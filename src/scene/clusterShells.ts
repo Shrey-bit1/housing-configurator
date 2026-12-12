@@ -41,11 +41,11 @@ const EDGE_COLOR = 0x1a1a1a;
  */
 export function rebuildClusterShells(
   floor: Floor,
+  group: THREE.Group,
   grid: Grid,
   wallHeight: number,
   doors?: Set<string>
 ): void {
-  const group = floor.clusterGroup;
   disposeChildren(group);
 
   // Connector cells grouped by cluster key (e.g. "circulation", "outdoor").
@@ -73,7 +73,7 @@ export function rebuildClusterShells(
         roughness: 0.65,
         metalness: 0.05,
       });
-      material.userData.baseColor = color; // so Floor.setDimmed fades it by its own colour
+      material.userData.baseColor = color; // so FloorView.setDimmed fades it by its own colour
       const edgeMaterial = new THREE.LineBasicMaterial({ color: EDGE_COLOR });
 
       // Same id the adjacency graph assigns this cluster, so rules-validation

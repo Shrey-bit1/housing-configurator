@@ -63,7 +63,7 @@ export function syncDropHint(): void {
   const grid = floors.active.grid;
   const halfW = grid.worldWidth / 2;
   const halfD = grid.worldDepth / 2;
-  const y = floors.active.group.position.y;
+  const y = floors.activeView.group.position.y;
   const w = canvas.clientWidth;
   const h = canvas.clientHeight;
   let cx = 0;

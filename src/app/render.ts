@@ -37,7 +37,7 @@ export function animate(): void {
   // Gesture motion first, so a tween and the frame that shows it agree.
   ghost.tick(dt);
   tickGhostAnimations(dt);
-  for (const f of floors.floors) f.gridView.tick(dt);
+  for (const f of floors.floors) floors.viewOf(f).gridView.tick(dt);
   controls.update();
   updateCutaway(scene, camera.position, controls.target);
   updateNorthBadge();

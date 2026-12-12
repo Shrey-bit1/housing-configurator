@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { CELL_SIZE, cellKey, type Grid, type Cell } from "./grid";
 import { Floor } from "./floor";
+import { FloorView } from "../scene/floorView";
 import { MODULE_DEFS, occupiedCells, type ModuleDef } from "./modules";
 import type { ProjectFile } from "./projectIO";
 import { edgeKey, parseEdgeKey, SIDES, isFacadeEdge, type Side } from "./exteriorEdges";
@@ -82,6 +83,8 @@ interface FloorDeps {
  */
 export class FloorManager {
   readonly floors: Floor[] = [];
+  /** Each floor's view (its 3D objects), made with the floor and dropped with it. */
+  private viewByFloor = new Map<Floor, FloorView>();
   private activeIndex = 0;
   private nextId = 0;
   private deps!: FloorDeps;
@@ -137,8 +140,27 @@ export class FloorManager {
     return this.activeIndex;
   }
 
+  /** The view drawing `floor`. */
+  viewOf(floor: Floor): FloorView {
+    return this.viewByFloor.get(floor)!;
+  }
+
+  /** The active floor's view. */
+  get activeView(): FloorView {
+    return this.viewOf(this.active);
+  }
+
+  /** Every floor's view, in stack order (bottom first). */
+  get views(): FloorView[] {
+    return this.floors.map((f) => this.viewOf(f));
+  }
+
   private createFloor(cols: number, rows: number): Floor {
     const floor = new Floor(this.nextId++, cols, rows);
+    // The view subscribes to the store now, so it is told of every room
+    // change before the store's `onChange` (set below) runs the wall pass.
+    const view = new FloorView(floor);
+    this.viewByFloor.set(floor, view);
     // A stair needs clear floor plate on the floor ABOVE to open into — the grid
     // alone can't see that, so the store consults the stack here. The topmost
     // floor is always allowed (a floor above is auto-created on placement).
@@ -149,7 +171,7 @@ export class FloorManager {
     };
     // A new/rebuilt room shell builds its walls directly at the floor's true
     // height — no post-build rescale (see rebuildWalls()).
-    floor.rooms.wallHeightProvider = () => this.floorHeight(floor);
+    view.rooms.wallHeightProvider = () => this.floorHeight(floor);
     // A room may only claim the volume above it if that volume is free. The
     // grid cannot see across floors, so the check lives here, and it returns
     // the obstructing cells rather than a boolean so the refusal can name them.
@@ -171,8 +193,8 @@ export class FloorManager {
       markCutawayDirty(); // walls may have been added/removed/rebuilt
       this.onLayoutChange?.(floor);
     };
-    floor.seedOutlines.visible = this.seedOutlinesVisible;
-    this.scene.add(floor.group);
+    view.seedOutlines.visible = this.seedOutlinesVisible;
+    this.scene.add(view.group);
     this.floors.push(floor);
     return floor;
   }
@@ -297,7 +319,7 @@ export class FloorManager {
       const height = this.floorHeight(floor);
       for (const inst of floor.store.instances.values()) {
         if (inst.def.category !== "stair") continue;
-        const group = floor.rooms.objectOf(inst.id);
+        const group = this.viewOf(floor).rooms.objectOf(inst.id);
         group.scale.y = 1;
         rebuildStairRise(group, inst.def, inst.rotation, inst.mirrored, height);
       }
@@ -323,11 +345,12 @@ export class FloorManager {
    *  {@link updateStairScales}). */
   private rebuildAllShells(): void {
     this.floors.forEach((floor, fi) => {
+      const view = this.viewOf(floor);
       const height = this.floorHeight(floor);
       const { rooms: roomDoors, clusters: clusterDoors } = this.doorWallSets(floor);
 
       // Merged connector clusters (Circulation / Outdoor), with any door openings.
-      rebuildClusterShells(floor, floor.grid, height, clusterDoors);
+      rebuildClusterShells(floor, view.clusterGroup, floor.grid, height, clusterDoors);
 
       // The floor's occupied set — what makes an edge "exterior" (open sky) for
       // window generation. Sourced from the SAME `buildSpaceTargets` map the door
@@ -398,7 +421,7 @@ export class FloorManager {
         const roomHeight =
           inst.doubleHeight && above ? height + this.floorHeight(above) : height;
         rebuildRoomWalls(
-          floor.rooms.objectOf(inst.id), inst.def, inst.rotation, roomHeight, localWindows, inst.mirrored,
+          view.rooms.objectOf(inst.id), inst.def, inst.rotation, roomHeight, localWindows, inst.mirrored,
           roomDoors.get(inst.id), // LOCAL door-edge keys for this room (or undefined)
           elastic
             ? cells.map((c) => ({ cx: c.cx - inst.origin.cx, cz: c.cz - inst.origin.cz }))
@@ -421,10 +444,10 @@ export class FloorManager {
           });
         }
       }
-      floor.rebuildSeedOutlines(seedRects);
+      view.rebuildSeedOutlines(seedRects);
       // The entrance leaf's second cell is derived from the same occupancy the
       // walls just used, so it re-derives here rather than only at placement.
-      floor.refreshEntranceMarkers();
+      view.refreshEntranceMarkers();
     });
     // Walls are brand-new meshes after this pass — re-apply the Structure view.
     this.applyStructureView();
@@ -494,14 +517,15 @@ export class FloorManager {
   private applyInterfaceView(): void {
     const on = this.interfaceView;
     for (const floor of this.floors) {
+      const view = this.viewOf(floor);
       for (const inst of floor.store.instances.values()) {
         if (inst.def.category !== "room" || inst.def.cluster) continue;
         const stripped = on && !isWet(inst.def);
-        const group = floor.rooms.objectOf(inst.id);
+        const group = view.rooms.objectOf(inst.id);
         for (const child of group.children)
           if (child.userData.props) child.visible = !stripped;
         // Colour goes through `baseColor`, which the dim pass already treats as
-        // authoritative (floor.ts `fade`), so the view composes with dimming and
+        // authoritative (floorView.ts `fade`), so the view composes with dimming and
         // with the cutaway instead of fighting them for the same material.
         const mat = group.userData.material as THREE.Material | undefined;
         if (mat) {
@@ -510,8 +534,8 @@ export class FloorManager {
           else delete mat.userData.baseColor;
         }
       }
-      floor.refreshColors();      // re-run `fade` so the baseColor change lands
-      floor.doorView.setVisible(!on);
+      view.refreshColors();      // re-run `fade` so the baseColor change lands
+      view.doorView.setVisible(!on);
     }
   }
 
@@ -573,12 +597,13 @@ export class FloorManager {
   private applyStructureView(): void {
     const on = this.structureView;
     for (const floor of this.floors) {
+      const view = this.viewOf(floor);
       for (const inst of floor.store.instances.values()) {
         // Furniture modules are neither a space nor its contents, so the view
         // has nothing to say about them and leaves them exactly as placed.
         if (inst.def.category !== "room") continue;
         const stripped = on && !this.isFixedLayer(inst.def);
-        const group = floor.rooms.objectOf(inst.id);
+        const group = view.rooms.objectOf(inst.id);
         for (const child of group.children) {
           if (child.userData.isWall) {
             child.userData.structureHidden = stripped;
@@ -597,11 +622,11 @@ export class FloorManager {
       // cluster group, not into any instance, so they are stripped here. Their
       // floor tiles live on the instances above and stay, which is what makes a
       // corridor read as bare plate rather than disappear.
-      for (const child of floor.clusterGroup.children) {
+      for (const child of view.clusterGroup.children) {
         child.userData.structureHidden = on;
         child.visible = !on;
       }
-      floor.refreshColors(); // re-run `fade` so the baseColor change lands
+      view.refreshColors(); // re-run `fade` so the baseColor change lands
     }
     markCutawayDirty(); // let the cutaway pass re-take control of what's shown
   }
@@ -676,14 +701,14 @@ export class FloorManager {
           : DEFAULT_SWING;
         changed = true;
       }
-      if (changed) floor.doorView.rebuild(floor.doors);
+      if (changed) floor.doorsChanged(); // the view redraws markers and arcs
     });
   }
 
   /** Show/hide the plan-view door-swing arcs on every floor (main.ts toggles
    *  with plan/top view — arcs are a plan symbol). */
   setDoorArcsVisible(visible: boolean): void {
-    for (const f of this.floors) f.doorView.setArcsVisible(visible);
+    for (const v of this.views) v.doorView.setArcsVisible(visible);
   }
 
   /** Whether `door` currently binds a valid shared interior boundary on `floor`
@@ -783,7 +808,7 @@ export class FloorManager {
    *  seeds" — view state, never serialized; new floors follow the flag). */
   setSeedOutlinesVisible(visible: boolean): void {
     this.seedOutlinesVisible = visible;
-    for (const f of this.floors) f.seedOutlines.visible = visible;
+    for (const v of this.views) v.seedOutlines.visible = visible;
   }
 
   /** Set the project north (degrees) and re-derive windows against it (they ride
@@ -821,7 +846,8 @@ export class FloorManager {
   private disposeFloor(floor: Floor): void {
     floor.store.onChange = undefined; // avoid stack-recompute churn while clearing
     for (const id of [...floor.store.instances.keys()]) floor.store.remove(id);
-    this.scene.remove(floor.group);
+    this.scene.remove(this.viewOf(floor).group);
+    this.viewByFloor.delete(floor);
   }
 
   /** Make floor `index` the active/interactive one; rebind input + ghost to it. */
@@ -832,16 +858,17 @@ export class FloorManager {
     this.activeIndex = Math.max(0, Math.min(index, this.floors.length - 1));
 
     const f = this.active;
+    const v = this.viewOf(f);
     this.deps.picker.grid = f.grid;
     this.deps.dragDrop.store = f.store;
-    this.deps.dragDrop.rooms = f.rooms;
+    this.deps.dragDrop.rooms = v.rooms;
     this.deps.selection.store = f.store;
-    this.deps.selection.rooms = f.rooms;
+    this.deps.selection.rooms = v.rooms;
     this.deps.ghost.grid = f.grid;
-    this.deps.ghost.parent = f.group;
+    this.deps.ghost.parent = v.group;
     this.deps.ghost.store = f.store; // cross-floor stair validity for the ghost
     this.deps.groupGhost.grid = f.grid;
-    this.deps.groupGhost.parent = f.group;
+    this.deps.groupGhost.parent = v.group;
     this.deps.sizeGroundPlane(f.grid);
 
     this.applyDim();
@@ -849,7 +876,7 @@ export class FloorManager {
   }
 
   private applyDim(): void {
-    this.floors.forEach((f, i) => f.setDimmed(i !== this.activeIndex));
+    this.views.forEach((v, i) => v.setDimmed(i !== this.activeIndex));
   }
 
   /** Public read of {@link floorHeight} — the unit exporter carries per-storey
@@ -868,10 +895,10 @@ export class FloorManager {
   recomputeStack(): void {
     let y = 0;
     for (const f of this.floors) {
-      f.group.position.y = y;
+      this.viewOf(f).group.position.y = y;
       y += this.floorHeight(f);
     }
-    this.deps.groundPlane.position.y = this.active.group.position.y;
+    this.deps.groundPlane.position.y = this.activeView.group.position.y;
   }
 
   /** Default grid size for new floors / reset (mirrors the app default). */
@@ -879,14 +906,16 @@ export class FloorManager {
     return { cols: this.defaultCols, rows: this.defaultRows };
   }
 
-  /** Show/hide floor `i` entirely (see {@link Floor.setVisible}). Independent
+  /** Show/hide floor `i` entirely (see {@link FloorView.setVisible}). Independent
    *  of the active-floor concept — the active floor can be hidden; its store
    *  stays bound to interaction regardless of whether it's drawn. */
   setFloorVisible(i: number, visible: boolean): void {
-    this.floors[i]?.setVisible(visible);
+    const f = this.floors[i];
+    if (f) this.viewOf(f).setVisible(visible);
   }
   isFloorVisible(i: number): boolean {
-    return this.floors[i]?.visible ?? false;
+    const f = this.floors[i];
+    return f ? this.viewOf(f).visible : false;
   }
 
   /**
@@ -905,23 +934,23 @@ export class FloorManager {
     this.scene.updateMatrixWorld(true);
     const box = new THREE.Box3();
     let any = false;
-    for (const f of this.floors) {
-      if (!f.visible) continue;
-      for (const inst of f.store.instances.values()) {
-        box.union(new THREE.Box3().setFromObject(f.rooms.objectOf(inst.id)));
+    for (const v of this.views) {
+      if (!v.visible) continue;
+      for (const inst of v.floor.store.instances.values()) {
+        box.union(new THREE.Box3().setFromObject(v.rooms.objectOf(inst.id)));
         any = true;
       }
-      if (f.clusterGroup.children.length > 0) {
-        box.union(new THREE.Box3().setFromObject(f.clusterGroup));
+      if (v.clusterGroup.children.length > 0) {
+        box.union(new THREE.Box3().setFromObject(v.clusterGroup));
         any = true;
       }
     }
     if (!any) {
-      for (const f of this.floors) {
-        if (!f.visible) continue;
-        const halfW = f.grid.worldWidth / 2;
-        const halfD = f.grid.worldDepth / 2;
-        const y = f.group.position.y;
+      for (const v of this.views) {
+        if (!v.visible) continue;
+        const halfW = v.floor.grid.worldWidth / 2;
+        const halfD = v.floor.grid.worldDepth / 2;
+        const y = v.group.position.y;
         box.union(
           new THREE.Box3(
             new THREE.Vector3(-halfW, y, -halfD),

@@ -41,7 +41,7 @@ export function captureFlatPreview(): { dataUrl: string; bytes: number } {
     // save, but the dim state is entirely a function of the active index
     // (`i !== activeIndexValue`), so restoring means recomputing that, not
     // remembering it.
-    floors.floors.forEach((f) => f.setDimmed(false));
+    floors.views.forEach((v) => v.setDimmed(false));
     setCutawayEnabled(false);
     floors.setSeedOutlinesVisible(false);
     if (floors.structureViewOn) floors.setStructureView(false);
@@ -79,7 +79,7 @@ export function captureFlatPreview(): { dataUrl: string; bytes: number } {
     return { dataUrl, bytes };
   } finally {
     savedFloorVisible.forEach((v, i) => floors.setFloorVisible(i, v));
-    floors.floors.forEach((f, i) => f.setDimmed(i !== floors.activeIndexValue));
+    floors.views.forEach((v, i) => v.setDimmed(i !== floors.activeIndexValue));
     setCutawayEnabled(cutawayOn);
     floors.setSeedOutlinesVisible(seedsOn);
     // Mutually exclusive in FloorManager, so only the one that was actually

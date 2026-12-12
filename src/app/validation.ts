@@ -21,7 +21,7 @@ export function clearValidation(): void {
   viewport.classList.remove("sheet-open");
   graphView.clearHighlights();
   clearHoverEmphasis();
-  if (validated) clearRoomHighlights(floors.floors);
+  if (validated) clearRoomHighlights(floors.views);
   validated = false;
 }
 
@@ -31,7 +31,7 @@ export function clearValidation(): void {
  *  comments). Unhover (`v === null`) reverts to that normal highlighting. */
 function onHoverViolation(v: Violation | null): void {
   graphView.setHover(v);
-  if (v) setHoverEmphasis(floors.floors, v.nodeIds, v.entranceIds ?? []);
+  if (v) setHoverEmphasis(floors.views, v.nodeIds, v.entranceIds ?? []);
   else clearHoverEmphasis();
 }
 
@@ -47,7 +47,7 @@ export function runCheck(): void {
   // (Diagram depth badges are computed by GraphView itself each frame from the
   // live graph when its depth toggle is on — no longer pushed from here, so
   // they no longer require Check Layout to appear. See GraphView.frame().)
-  applyRoomHighlights(floors.floors, violations);
+  applyRoomHighlights(floors.views, violations);
   validated = true;
 }
 

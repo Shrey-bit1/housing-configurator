@@ -29,11 +29,11 @@ export let doorController: DoorController;
 const entranceAdapter: MarkerSelectionAdapter = {
   pick(x, y) {
     if (floors.activeIndexValue !== 0) return null;
-    const hit = picker.groupAt(x, y, floors.floors[0].entranceMarkers);
+    const hit = picker.groupAt(x, y, floors.views[0].entranceMarkers);
     return (hit?.userData.entranceId as string | undefined) ?? null;
   },
   setSelected(id) {
-    floors.floors[0].setEntranceSelected(id);
+    floors.views[0].setEntranceSelected(id);
   },
   remove(id) {
     floors.floors[0].removeEntrance(id);
@@ -46,11 +46,11 @@ const entranceAdapter: MarkerSelectionAdapter = {
 // ACTIVE floor). Removing a door closes its opening in both adjacent shells.
 const doorAdapter: MarkerSelectionAdapter = {
   pick(x, y) {
-    const hit = picker.groupAt(x, y, floors.active.doorMarkers);
+    const hit = picker.groupAt(x, y, floors.activeView.doorMarkers);
     return (hit?.userData.doorId as string | undefined) ?? null;
   },
   setSelected(id) {
-    floors.active.setDoorSelected(id);
+    floors.activeView.setDoorSelected(id);
   },
   remove(id) {
     floors.active.removeDoor(id);
@@ -59,25 +59,26 @@ const doorAdapter: MarkerSelectionAdapter = {
   },
   cycleSwing(id) {
     floors.active.cycleDoorSwing(id); // rebuilds the marker + plan arc; swing is not reachability, so no wall/validation refresh
-    floors.active.setDoorSelected(id); // rebuild cleared the highlight — reapply it
+    floors.activeView.setDoorSelected(id); // rebuild cleared the highlight — reapply it
   },
 };
 
 /** Create the ghost, the picker and the pointer controllers, and bind floor 0
  *  to them. */
 export function initInteraction(): void {
-  ghost = new GhostPreview(f0.group, f0.grid, f0.store);
-  groupGhost = new GroupGhostPreview(f0.group, f0.grid);
+  const v0 = floors.viewOf(f0);
+  ghost = new GhostPreview(v0.group, f0.grid, f0.store);
+  groupGhost = new GroupGhostPreview(v0.group, f0.grid);
   picker = new Picker(canvas, camera, f0.grid, groundPlane);
 
-  dragDrop = new DragDropController(canvas, picker, ghost, f0.store, f0.rooms, controls, commitHistory);
+  dragDrop = new DragDropController(canvas, picker, ghost, f0.store, v0.rooms, controls, commitHistory);
   selection = new SelectionController(
     canvas,
     picker,
     ghost,
     groupGhost,
     f0.store,
-    f0.rooms,
+    v0.rooms,
     controls,
     dragDrop,
     commitHistory,
@@ -100,8 +101,8 @@ export function initInteraction(): void {
     renderDragChrome(state);
     // Only the ACTIVE floor's grid gains emphasis: it is the one being placed on,
     // and lighting the others would say a drop could land there.
-    floors.floors.forEach((f, i) =>
-      f.gridView.setEmphasis(state !== null && i === floors.activeIndexValue)
+    floors.views.forEach((v, i) =>
+      v.gridView.setEmphasis(state !== null && i === floors.activeIndexValue)
     );
   };
 
@@ -130,6 +131,7 @@ export function initInteraction(): void {
     picker,
     controls,
     () => floors.floors[0],
+    () => floors.views[0].group,
     () => {
       // A new entrance may sit on a windowed edge — regenerate windows so the
       // door wins that edge. Entrance placement doesn't go through store.onChange.
@@ -147,6 +149,7 @@ export function initInteraction(): void {
     picker,
     controls,
     () => floors.active,
+    () => floors.activeView.group,
     () => floors.doorTargets(floors.active),
     () => {
       floors.refreshWalls(); // cut the opening in both adjacent wall segments

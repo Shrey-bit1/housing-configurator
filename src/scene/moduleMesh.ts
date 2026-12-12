@@ -161,7 +161,7 @@ const GLASS_COLOR = 0x9fb8c8;
 /**
  * A translucent glazing material — ONE per room group (created here, stashed on
  * `group.userData.glassMaterial`, reused across wall rebuilds). Per-group (not
- * shared globally) for the same reason the wall material is: `Floor.setDimmed`
+ * shared globally) for the same reason the wall material is: `FloorView.setDimmed`
  * mutates `material.color`, so each floor/room needs its own instance. Carries
  * `userData.baseColor` so the dim fade restores/fades it from its own tint.
  */
