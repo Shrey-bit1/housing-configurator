@@ -8,7 +8,7 @@ import { connectedComponents } from "./cluster";
 import { computeDwellingGraph, dwellingEntranceId } from "./adjacencyGraph";
 import { serializeProject, type ProjectFile } from "./projectIO";
 import type { Floor } from "./floor";
-import type { FloorManager } from "./floorManager";
+import type { Flat } from "./flat";
 import { roomName } from "./words";
 
 /**
@@ -154,11 +154,11 @@ export type UnitExportResult =
  *     (trailing empty floors are simply trimmed).
  */
 export function buildUnitExport(
-  fm: FloorManager,
+  flat: Flat,
   name: string,
   color: string
 ): UnitExportResult {
-  const floors = fm.floors;
+  const floors = flat.floors;
 
   // Entrance validity comes from the same re-validation the graph build does
   // (EntranceStatus.blocked) — never from the raw authored list.
@@ -179,7 +179,7 @@ export function buildUnitExport(
   // Per-floor envelope: the SAME single source of truth doors and windows use —
   // buildSpaceTargets = rooms + clusters + stairs + stair-hole projections.
   const storeys: UnitStorey[] = floors.map((floor, fi) =>
-    buildStorey(fm, floor, fi, fi === 0 ? openEntrances : [])
+    buildStorey(flat, floor, fi, fi === 0 ? openEntrances : [])
   );
 
   // Trim trailing empty storeys (e.g. a manually added, never-used top floor);
@@ -254,10 +254,10 @@ export function buildUnitExport(
       name,
       color,
       cellSize: CELL_SIZE,
-      northAngle: fm.northAngle,
+      northAngle: flat.northAngle,
       storeys,
       roomTypes,
-      sourceProject: serializeProject(floors, fm.northAngle, fm.orientationPreference),
+      sourceProject: serializeProject(floors, flat.northAngle, flat.orientationPreference),
     },
   };
 }
@@ -265,12 +265,12 @@ export function buildUnitExport(
 /** One storey's cells + every exterior edge, classified
  *  entrance > glazed > open > blank (priority per the spec). */
 function buildStorey(
-  fm: FloorManager,
+  flat: Flat,
   floor: Floor,
   fi: number,
   openEntrances: Floor["entrances"]
 ): UnitStorey {
-  const targets = buildSpaceTargets(floor, fm.floorBelow(floor));
+  const targets = buildSpaceTargets(floor, flat.floorBelow(floor));
   const occupied = new Set(targets.keys());
   const cells: Cell[] = [...targets.keys()].map((k) => {
     const [cx, cz] = k.split(",").map(Number);
@@ -290,7 +290,7 @@ function buildStorey(
     cellKinds.push(kindOf(def));
     cellRooms.push(def.type);
   }
-  const height = fm.floorHeightOf(floor);
+  const height = flat.floorHeightOf(floor);
 
   // Entrance edges: NON-blocked authored entrances only (floor 0).
   const entranceKeys = new Set(openEntrances.map((e) => edgeKey(e.cell.cx, e.cell.cz, e.side)));
@@ -317,7 +317,7 @@ function buildStorey(
     // exist in the model.
     const plan = computeWindows(
       roomCells, inst.def.type, height, occupied, floor.isOutside,
-      windowSkip, fm.northAngle, floor.semiExterior?.glazedByRoom.get(inst.id)
+      windowSkip, flat.northAngle, floor.semiExterior?.glazedByRoom.get(inst.id)
     );
     for (const key of plan.edges.keys()) glazedKeys.add(key);
   }
@@ -354,15 +354,15 @@ function buildStorey(
   });
 
   // OPEN CEILINGS (run 0021): the cells of this storey with no floor above
-  // them. `voidCells` is the FloorManager's single answer to that question —
+  // them. `voidCells` is the flat's single answer to that question —
   // stairwells and double-height rooms both land in it — and it is filtered to
   // cells this storey actually occupies, so the list can never point outside
   // its own footprint. The topmost storey gets none, because the thing above
   // it is the roof and the bridge says nothing about roofs.
-  const isTop = fi === fm.floors.length - 1;
+  const isTop = fi === flat.floors.length - 1;
   const openCeilings: [number, number][] = isTop
     ? []
-    : fm
+    : flat
         .voidCells(floor)
         .filter((c) => occupied.has(cellKey(c.cx, c.cz)))
         .map((c) => [c.cx, c.cz] as [number, number]);

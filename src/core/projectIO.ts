@@ -52,7 +52,7 @@ export interface EntranceData {
 /** An interior door: anchor cell + the side it binds to (2-edge span implied by
  *  the side's run direction), plus its authored leaf swing. `swing` is ADDITIVE
  *  (v1): absent in pre-swing files → filled with a computed default on load
- *  (FloorManager.assignDefaultSwings), so no version bump/migration. */
+ *  (Flat.assignDefaultSwings), so no version bump/migration. */
 export interface DoorData {
   cx: number;
   cz: number;

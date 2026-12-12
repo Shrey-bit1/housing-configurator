@@ -8,14 +8,14 @@
  *
  * That direction matters. A door written by hand is a guess that the two rooms
  * really do share a straight boundary two cells long; the app prunes doors that
- * do not bind two live spaces (floorManager.ts:1006), so a guess disappears
+ * do not bind two live spaces (`pruneStaleDoors`, src/core/flat.ts), so a guess disappears
  * silently and shows up much later as an unreachable room. Deriving the door
  * from the packed cells means a graph edge with no shared boundary is an error
  * at generation time, naming the pair.
  *
  * Everything here is pure and framework-free, which is what makes it testable
  * without the three.js render layer (scripts/flatLayout.test.ts). The runner
- * that boots the real FloorManager lives in `scripts/gen-flat.mjs`.
+ * that loads the flat through the real `Flat` lives in `scripts/gen-flat.mjs`.
  */
 
 import { MODULE_DEFS, occupiedCells } from "../src/core/modules";

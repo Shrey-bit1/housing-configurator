@@ -8,7 +8,7 @@ import { CELL_SIZE, cellKey, type Grid, type Cell } from "../core/grid";
  * opening, at plate level (y≈0 in the floor's local frame).
  *
  * Purely visual; the occupancy side of a hole (blocking rooms) lives on the
- * Grid ({@link Grid.setHoles}). The FloorManager drives both via Floor.setHoles.
+ * Grid ({@link Grid.setHoles}). The Flat drives both via Floor.setHoles; FloorView redraws.
  * Rebuilt wholesale on every change — same derived-from-occupancy style as the
  * cluster shells. Adjacent openings merge visually on their own, because a cell
  * edge is only outlined where the neighbour is not also open.

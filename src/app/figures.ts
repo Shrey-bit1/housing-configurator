@@ -1,17 +1,16 @@
-import "./save";
 import * as THREE from "three";
 import { computeDwellingGraph } from "../core/adjacencyGraph";
 import { validate } from "../core/rules";
 import { buildUnitExport } from "../core/unitExport";
 import { unitStats } from "../core/unitStats";
-import { flatPhase, afterEdit, showsDropHint, checksRun, DASH, EMPTY_HINT, type FlatPhase } from "../core/flatState";
+import { flatPhase, showsDropHint, checksRun, DASH, EMPTY_HINT, type FlatPhase } from "../core/flatState";
 import * as W from "../core/words";
 import { canvas } from "./dom";
-import { camera, floors } from "./scene";
+import { camera, flat, flatView } from "./scene";
 import { runCheck } from "./validation";
 import { syncStepTabs } from "./steps";
 import { syncSaveDialog } from "./session";
-import { appState } from "./state";
+import { sendStateAfterEdit } from "./results";
 
 // ---- The flat's own figures (run 0026 in the save column; run 0027 in the
 // top bar while drawing and under the drawing while sending) ----
@@ -22,21 +21,21 @@ import { appState } from "./state";
 // TWO places render them, one per step, and never both at once: the bar's
 // strip (step 01) and the read-out under the drawing (step 02). One call
 // writes both, so they cannot drift.
-const figBar = document.getElementById("tb-figures") as HTMLElement;
-const figAreaEl = document.getElementById("fig-area") as HTMLElement;
-const figStoreysEl = document.getElementById("fig-storeys") as HTMLElement;
-const figGlazingEl = document.getElementById("fig-glazing") as HTMLElement;
-const figCheckEl = document.getElementById("fig-check") as HTMLButtonElement;
-const readoutEl = document.getElementById("flat-readout") as HTMLElement;
-export const frNameEl = document.getElementById("fr-name") as HTMLElement;
-const frAreaEl = document.getElementById("fr-area") as HTMLElement;
-const frStoreysEl = document.getElementById("fr-storeys") as HTMLElement;
-const frGlazingEl = document.getElementById("fr-glazing") as HTMLElement;
-const frRoomsEl = document.getElementById("fr-rooms") as HTMLElement;
-const frCheckEl = document.getElementById("fr-check") as HTMLButtonElement;
-const dropHintEl = document.getElementById("drop-hint") as unknown as SVGSVGElement;
-const dropHintShape = document.getElementById("drop-hint-shape") as unknown as SVGPolygonElement;
-const dropHintLabel = document.getElementById("drop-hint-label") as unknown as SVGTextElement;
+let figBar: HTMLElement;
+let figAreaEl: HTMLElement;
+let figStoreysEl: HTMLElement;
+let figGlazingEl: HTMLElement;
+let figCheckEl: HTMLButtonElement;
+let readoutEl: HTMLElement;
+export let frNameEl: HTMLElement;
+let frAreaEl: HTMLElement;
+let frStoreysEl: HTMLElement;
+let frGlazingEl: HTMLElement;
+let frRoomsEl: HTMLElement;
+let frCheckEl: HTMLButtonElement;
+let dropHintEl: SVGSVGElement;
+let dropHintShape: SVGPolygonElement;
+let dropHintLabel: SVGTextElement;
 
 /**
  * Trace the ACTIVE floor's grid onto the screen, so the empty state's hint is
@@ -48,7 +47,7 @@ const dropHintLabel = document.getElementById("drop-hint-label") as unknown as S
  * camera every frame the hint is up, which is only ever an empty flat.
  *
  * The grid is centred on the world origin (`sizeGroundPlane` above scales a
- * unit plane, and `floorManager.ts:917` reads the same half-extents), so the
+ * unit plane, and `flatView.ts:581` reads the same half-extents), so the
  * corners are ±half the world width by ±half the world depth at the floor's
  * own height.
  */
@@ -61,10 +60,10 @@ export function syncDropHint(): void {
   // here rather than trusting whatever the last render left behind.
   camera.updateMatrixWorld();
   camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
-  const grid = floors.active.grid;
+  const grid = flatView.active.grid;
   const halfW = grid.worldWidth / 2;
   const halfD = grid.worldDepth / 2;
-  const y = floors.active.group.position.y;
+  const y = flatView.activeView.group.position.y;
   const w = canvas.clientWidth;
   const h = canvas.clientHeight;
   let cx = 0;
@@ -145,7 +144,7 @@ function animateCount(el: HTMLElement, to: number): void {
  *  input the empty-state rule needs: a resident who has dropped a single
  *  hall tile has started, and the grid should stop hinting at them. */
 function placedRooms(): number {
-  return floors.floors.reduce((n, f) => n + f.store.instances.size, 0);
+  return flat.floors.reduce((n, f) => n + f.store.instances.size, 0);
 }
 
 /** How many of those are ROOMS, which is what step 02's fourth figure
@@ -155,7 +154,7 @@ function placedRooms(): number {
  *  `unitExport.ts`'s own `kindOf`, restated rather than imported, since
  *  that function is internal to the export. */
 function habitableRooms(): number {
-  return floors.floors.reduce(
+  return flat.floors.reduce(
     (n, f) =>
       n +
       [...f.store.instances.values()].filter(
@@ -170,6 +169,13 @@ function habitableRooms(): number {
  *  (run 0027). Kept as the last answer so a caller that only wants to ask
  *  "can this be sent yet?" does not have to build the unit again. */
 export let phase: FlatPhase = "empty";
+
+/** What the layout check has to say about this flat, in the rules' own words.
+ *  Collected once in `refreshFlatFigures`, from the same violations the chip
+ *  counts and the report lists, and read by the one button rule (run 0036, the
+ *  words themselves in run 0038). The chip shows how many; the button shows
+ *  how many and, under it, which. This file is its one owner. */
+export let complaints: string[] = [];
 
 /**
  * Recomputed on every mutating action (`commitHistory`, above) and once at
@@ -188,9 +194,9 @@ export function refreshFlatFigures(): void {
   // A flat that has been edited has not been sent as it now stands, so step 02's
   // button goes back to being the send button and, if something DID go to the
   // group before this edit, says so underneath (run 0034, run 0035).
-  appState.sendState = afterEdit(appState.sendState);
+  sendStateAfterEdit();
   const rooms = placedRooms();
-  const built = buildUnitExport(floors, "", "#000000");
+  const built = buildUnitExport(flat, "", "#000000");
   phase = flatPhase(rooms, built.ok);
   const stats = built.ok ? unitStats(built.file.storeys) : { areaM2: 0, storeys: 0, glazingM: 0 };
   const empty = phase === "empty";
@@ -227,26 +233,26 @@ export function refreshFlatFigures(): void {
   let cls: string;
   let title: string;
   if (!checksRun(phase)) {
-    appState.complaints = [];
+    complaints = [];
     // A hint, carrying no fault: it drops the pill outline entirely and
     // reads as the muted sentence FlatEmpty.dc.html shows in its card.
     label = EMPTY_HINT;
     cls = "chip chip-hint";
     title = EMPTY_HINT;
   } else if (!built.ok) {
-    appState.complaints = [built.reason];
+    complaints = [built.reason];
     label = "1 must fix";
     cls = "chip chip-acc";
     title = built.reason;
   } else {
     const hard = validate(
-      computeDwellingGraph(floors.floors),
-      floors.orientationPreference
+      computeDwellingGraph(flat.floors),
+      flat.orientationPreference
     ).filter((v) => v.severity === "hard");
     // The same violations the chip counts and the report lists, kept for step
     // 02's button so the three can never disagree about what there is to look
     // at (run 0036, run 0038).
-    appState.complaints = hard.map((v) => v.description);
+    complaints = hard.map((v) => v.description);
     label = hard.length ? W.mustFixLabel(hard.length) : W.ALL_CHECKS_PASS;
     cls = hard.length ? "chip chip-acc" : "chip chip-ok";
     title = W.checkChipTooltip(hard.length ? hard[0].description : "");
@@ -266,7 +272,25 @@ export function refreshFlatFigures(): void {
   syncSaveDialog();
 }
 
-/** "Show me" and the chip are the same door into the layout report, which
- *  is the report Check Layout used to open from the bar. */
-figCheckEl.addEventListener("click", () => runCheck());
-frCheckEl.addEventListener("click", () => runCheck());
+/** Look up the figures' elements. "Show me" and the chip are the same door
+ *  into the layout report, which is the report Check Layout used to open from
+ *  the bar. */
+export function initFigures(): void {
+  figBar = document.getElementById("tb-figures") as HTMLElement;
+  figAreaEl = document.getElementById("fig-area") as HTMLElement;
+  figStoreysEl = document.getElementById("fig-storeys") as HTMLElement;
+  figGlazingEl = document.getElementById("fig-glazing") as HTMLElement;
+  figCheckEl = document.getElementById("fig-check") as HTMLButtonElement;
+  readoutEl = document.getElementById("flat-readout") as HTMLElement;
+  frNameEl = document.getElementById("fr-name") as HTMLElement;
+  frAreaEl = document.getElementById("fr-area") as HTMLElement;
+  frStoreysEl = document.getElementById("fr-storeys") as HTMLElement;
+  frGlazingEl = document.getElementById("fr-glazing") as HTMLElement;
+  frRoomsEl = document.getElementById("fr-rooms") as HTMLElement;
+  frCheckEl = document.getElementById("fr-check") as HTMLButtonElement;
+  dropHintEl = document.getElementById("drop-hint") as unknown as SVGSVGElement;
+  dropHintShape = document.getElementById("drop-hint-shape") as unknown as SVGPolygonElement;
+  dropHintLabel = document.getElementById("drop-hint-label") as unknown as SVGTextElement;
+  figCheckEl.addEventListener("click", () => runCheck());
+  frCheckEl.addEventListener("click", () => runCheck());
+}

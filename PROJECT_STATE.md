@@ -34,8 +34,13 @@ prepended to `PATH` (the `.claude/*.cmd` launchers do this).
 | `npm run dev:vite` | Vite alone on 5173: the editor works, the store does not |
 | `npm run build` | `tsc` then `vite build` into `dist/` |
 
-No tests in this repo. The browser suite (Playwright) lives in
-`bottom-up-design/tests/` and drives this app through `window.__app`.
+The browser suite (Playwright) lives in `bottom-up-design/tests/` and drives
+this app through `window.__app`. The one check here,
+`node scripts/check-flats.mjs`, opens every flat in `public/units/` and
+compares each `__app.summary()` with `scripts/check-flats.baseline.json`
+(`--update` rewrites it), in about 35 s; run it before and after a change.
+It reuses a dev server on 5173 (`CHECK_URL`) or starts Vite itself, and
+takes Playwright from `../bottom-up-design/node_modules`.
 
 Dev-only helpers (behind `import.meta.env.DEV`, so none ship):
 
@@ -46,7 +51,7 @@ Dev-only helpers (behind `import.meta.env.DEV`, so none ship):
   finished work), `summary()` (per-floor room counts, doors, entrances; rule
   counts and failed ids; phase, send state, group), `fixCamera("axo"|"plan")`,
   `setAnimations(false)` (CSS, orbit damping, scene tweens via
-  `instantMotion`, read in `render.ts`); also `floors`, the camera, plan
+  `instantMotion`, read in `render.ts`); also `flat`, `flatView`, the camera, plan
   mode, `buildUnit`, `capture`, `capturePreview`, `loadAndCapturePreview`.
 - Middleware in `vite.config.ts`: `/__capture` writes a PNG to `captures/`;
   `/__library/save|rename|delete|preview` write the library in `public/units/`.
@@ -60,14 +65,16 @@ Dev-only helpers (behind `import.meta.env.DEV`, so none ship):
 
 ## File map
 
-`src/main.ts` is start-up only: forget on `?fresh`, restore the draft, first
-refresh of figures and step, show the landing, start the render loop. The
+`src/main.ts` is start-up only: it calls each `src/app/` file's init function
+in file-map order (`initDom` ... `initRender`, plus `renderSidebar` and
+`resetToExtent`), then forgets on `?fresh`, restores the draft, does the first
+refresh of figures and step, shows the landing, and starts the render loop. The
 wiring is in `src/app/`, one file per section of the former 2,566-line `main.ts`:
 
 | `src/app/` | Holds |
 |---|---|
 | `dom.ts` | landing fragment insertion; every element lookup |
-| `scene.ts` | three.js scene, `FloorManager`, `commitHistory` |
+| `scene.ts` | three.js scene, `flat` (`Flat`), `flatView` (`FlatView`), `commitHistory` |
 | `interaction.ts` | ghost, picker, drag-drop, selection, entrance and door tools |
 | `sidebar.ts` | palette and floor tabs (`renderSidebar`) |
 | `selectionReadout.ts` | selection line; double-height tool |
@@ -87,15 +94,14 @@ wiring is in `src/app/`, one file per section of the former 2,566-line `main.ts`
 | `fileDrop.ts` | dropping a `.json` onto the viewport |
 | `undo.ts` | `restoreState`, the `History`, Escape and Ctrl+Z/Y |
 | `render.ts` | resize handling; `animate` |
-| `state.ts` | `appState`: the 7 variables more than one file assigns |
 
 Rest of `src/`:
 
 | Folder | Holds |
 |---|---|
-| `core/` | the model, no DOM: grid, modules catalogue, `ModuleStore`, floors, stairs, doors, entrances, windows, expansion, adjacency graph, rules, project file, unit export, history, draft, flat state, save plan, words |
+| `core/` | the model, no DOM and no three.js except `grid.ts` (`gridToWorld` returns a `THREE.Vector3`): grid, modules catalogue, `ModuleStore`, floors (`Floor`), the flat (`Flat`), stairs, doors, entrances, windows, expansion, adjacency graph, rules, project file, unit export, history, draft, flat state, save plan, words |
 | `interaction/` | pointer controllers (picker, drag-drop, selection, entrance, door, double height) |
-| `scene/` | three.js meshes and views (rooms, stairs, shells, doors, holes, cutaway, highlights, ghosts); `props/` furnishes rooms from `props/data/*.json` voxel props |
+| `scene/` | three.js meshes and views (the flat's scene in `flatView.ts`, a floor's drawing in `floorView.ts`, placed rooms' objects in `roomsView.ts`, rooms, stairs, shells, doors, holes, cutaway, highlights, ghosts); `props/` furnishes rooms from `props/data/*.json` voxel props |
 | `ui/` | DOM widgets: palette, bubble-diagram `GraphView`, validation panel, compass dial, drag chrome, toast |
 | `library/` | unit library: manifest, ids, naming, browser |
 | `session/` | `session.ts` (client calls, session line), `store.ts` (the whole store handler) |
@@ -108,7 +114,7 @@ Elsewhere: `netlify/functions/session.mts` (11-line Netlify entry handing
 to write anything here).
 
 Biggest files: `src/core/rules.ts` 1,439 lines, `src/session/store.ts` 1,137,
-`src/core/floorManager.ts` 1,014.
+`src/scene/moduleMesh.ts` 736.
 
 ## Data
 
@@ -123,13 +129,25 @@ EntranceData { cx, cz, side }          DoorData { cx, cz, side, swing? }
 ```
 
 Optional fields are additive: older files load with defaults, no migration. In
-memory every room, module and stair is a `ModuleInstance`
-(`src/core/store.ts:12`: `id`, `def`, `origin`, `rotation`, `mirrored`,
-`doubleHeight`, `group`), owned by a floor's `ModuleStore`.
+memory a `Floor` (`src/core/floor.ts`) is data only: `grid` (occupancy,
+holes), `store` (`ModuleStore` of `ModuleInstance`s, `src/core/store.ts:12`:
+`id`, `def`, `origin`, `rotation`, `mirrored`, `doubleHeight`), `entrances`,
+`doors`, derived `effectiveCells`, `windowStats`, `windowEdges`, `semiExterior`.
+The `Flat` (`src/core/flat.ts`, no three.js) holds the floors, north and
+orientation preference and changes them (add, delete, load, north; the derive
+pass `syncStairsAndHoles` each store change runs: holes, footprints, stale
+doors, windows). Undo, saving, the unit export and `gen-flat.mjs` read it
+alone. The `FlatView` (`src/scene/flatView.ts`) follows its `subscribe`: a
+view per floor (`viewOf(f)`, `activeView`, `views`), stacking, stair rises,
+walls, and the view state (active floor, visibility, dimming, display views).
+A `FloorView` (`src/scene/floorView.ts`) draws one floor: the
+group (stack offset, visibility, dimming), grid, holes, entrance and door
+markers (redrawn on `floor.subscribe`), cluster shells, seed outlines, and
+`view.rooms` (`RoomsView`: room objects following `store.subscribe`, told
+before `onChange`; `objectOf(id)`).
 
-Derived on every load and change, never stored: cluster shells, elastic
-expansion, wall heights, stair holes, windows and french windows, adjacency
-graph, rule results.
+Derived on every load and change, never saved: cluster shells, expansion, wall
+heights, stair holes, windows and french windows, adjacency graph, rules.
 
 Other formats:
 
@@ -147,40 +165,36 @@ Other formats:
 ## Conventions
 
 - Derive, don't store: only the fields above are saved; a loaded project goes
-  through the same path as one built by hand (`floors.loadProject`).
+  through the same path as one built by hand (`flat.loadProject`).
 - Placement and collision go through a floor's occupancy map (`ModuleStore`)
   and the grid-to-world helpers in `src/core/grid.ts`.
 - Every change to placements, entrances, doors or floors calls `commitHistory`
   (`src/app/scene.ts`): it snapshots for undo (`src/core/history.ts`, 20 steps)
   and saves the draft. Undo restores via `restoreState` (`src/app/undo.ts`),
   the same rebuild an import uses.
-- View state (camera, active floor, floor visibility, plan mode, display
-  toggles) is never saved.
+- View state (camera, active floor, visibility, plan mode, toggles) is never saved.
 - Walls are true-height geometry; stairs are the only element scaled to fit.
 - Rules are data in `RULES` (`src/core/rules.ts`); room types via `ctx.is.*`,
   never listed by name.
 - On-screen words come from `src/core/words.ts` (guide `docs/words.md`); a few
   are still inline in `src/app/selectionReadout.ts`.
-- `src/app/` start-up order: each file first imports the one before it
-  (`import "./dom"` in `scene.ts`, ...) and `main.ts` imports the last,
-  `render.ts`, so top-level code runs in file-map order. Insert a new file in
-  the chain where its code must run.
-- A variable assigned from more than one file lives on `appState`
-  (`src/app/state.ts`), since an import cannot be assigned; otherwise a plain
-  `let` in its own file.
-- Line endings: LF in git, CRLF on Windows disk (`.gitattributes`).
-- Tests: guidelines in `bottom-up-design/tests/README.md`.
+- `src/app/` files only define things when loaded; anything done at start-up
+  goes in the file's `initX()`, called from `src/main.ts` where it must run.
+  Elements and objects made at start-up are `export let`, assigned by the init.
+- Each piece of app state has one owner file that alone assigns it (`export
+  let`; others read it or call the owner): `undoHistory` (`undo.ts`); `session`
+  (`setSession`, `rereadSession`), design number (`session.ts`); `sendState`
+  (`sendStateAfterEdit`, `resetSendState`), `saveColorTouched` (`results.ts`);
+  `phase`, `complaints` (`figures.ts`); open library entry (`library.ts`).
+- LF in git, CRLF on Windows disk (`.gitattributes`). Tests: `../bottom-up-design/tests/`.
 - After a `rules.ts` change, regenerate `docs/rules-reference.html` and its PDF
   (`python docs/build-pdf.py ...`).
 
 ## The Cowork bridge
 
-Prompts arrive in `_cowork/inbox/`, move to `_cowork/done/`; reports go to
-`_cowork/outbox/` with a row in `_cowork/LOG.md`. Contract:
-`.claude/bridge/PROTOCOL.md`. Prompts and reports are committed with their code
-and never deleted.
+Prompts `_cowork/inbox/` → `done/`; reports `outbox/` plus a `LOG.md` row (contract
+`.claude/bridge/PROTOCOL.md`); committed with their code, never deleted.
 
 ## Known gaps
 
-See `PENDING.md`: french windows missing from the unit export; no tests until
-the browser suite lands in `bottom-up-design/tests/`.
+`PENDING.md`: french windows missing from the unit export; stale test comments.

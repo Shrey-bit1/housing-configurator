@@ -12,8 +12,8 @@
  * The point of the script is the second half. Packing rooms onto the grid is
  * arithmetic (scripts/flatLayout.ts). What makes a generated flat trustworthy is
  * that it is then loaded through the SAME code the browser runs: a real
- * FloorManager takes the project file, derives the walls, the windows, the
- * stair holes and the adjacency graph, and `validate()` runs the same rule set
+ * Flat (src/core/flat.ts) takes the project file, derives the footprints, the
+ * windows, the stair holes and the adjacency graph, and `validate()` runs the same rule set
  * Check Layout runs. A flat that passes on paper and fails there is a failure
  * here, printed with the rule ids, and the script exits non-zero.
  *
@@ -49,33 +49,14 @@ const server = await createServer({
 });
 const load = (p) => server.ssrLoadModule(p);
 
-const THREE = await import("three");
 const { packStorey, deriveDoors, deriveEntrance, areaM2, widestGap, LayoutError } =
   await load("/scripts/flatLayout.ts");
-const { FloorManager } = await load("/src/core/floorManager");
+const { Flat } = await load("/src/core/flat");
 const { computeDwellingGraph } = await load("/src/core/adjacencyGraph");
 const { validate } = await load("/src/core/rules");
 const { buildUnitExport } = await load("/src/core/unitExport");
 const { parseProject } = await load("/src/core/projectIO");
 const { borderReachableEmpty } = await load("/src/core/expansion");
-
-/**
- * The render layer's collaborators, none of which do anything without a canvas.
- * Same stubs as the slow test suite (src/core/libraryRoundTrip.slow.test.ts:24),
- * for the same reason: the geometry and the rules are wanted, the WebGL is not.
- */
-function stubDeps() {
-  const sink = () => ({ clear() {}, deselect() {} });
-  return {
-    picker: {},
-    ghost: sink(),
-    groupGhost: sink(),
-    dragDrop: {},
-    selection: sink(),
-    groundPlane: new THREE.Object3D(),
-    sizeGroundPlane: () => {},
-  };
-}
 
 // ---- One flat ---------------------------------------------------------------
 
@@ -169,24 +150,24 @@ function buildProject(diagram) {
   };
 }
 
-/** Load a project through the real FloorManager and report what the app sees. */
+/** Load a project through the real Flat and report what the app sees. The
+ *  flat needs no scene: it derives everything the rules and the export read. */
 function inspect(project, diagram) {
-  const fm = new FloorManager(new THREE.Scene(), diagram.grid.cols, diagram.grid.rows);
-  fm.attach(stubDeps());
+  const flat = new Flat(diagram.grid.cols, diagram.grid.rows);
   const parsed = parseProject(JSON.stringify(project));
   if (parsed.status !== "current")
     throw new Error(`the generated project did not parse as current: ${parsed.status}`);
-  const { skipped } = fm.loadProject(parsed.data);
+  const { skipped } = flat.loadProject(parsed.data);
 
-  const graph = computeDwellingGraph(fm.floors);
-  const violations = validate(graph, fm.orientationPreference ?? {});
+  const graph = computeDwellingGraph(flat.floors);
+  const violations = validate(graph, flat.orientationPreference ?? {});
   const counts = { hard: 0, soft: 0, note: 0 };
   for (const v of violations) counts[v.severity]++;
 
   const wanted = project.floors.reduce((n, f) => n + f.doors.length, 0);
-  const kept = fm.floors.reduce((n, f) => n + f.doors.length, 0);
+  const kept = flat.floors.reduce((n, f) => n + f.doors.length, 0);
 
-  return { fm, graph, violations, counts, skipped, wanted, kept };
+  return { flat, graph, violations, counts, skipped, wanted, kept };
 }
 
 // ---- Run --------------------------------------------------------------------
@@ -211,9 +192,9 @@ for (const input of inputs) {
   }
 
   const seen = inspect(built.project, diagram);
-  const cells = seen.fm.floors.reduce((n, f) => n + f.store.instances.size, 0);
+  const cells = seen.flat.floors.reduce((n, f) => n + f.store.instances.size, 0);
 
-  const result = buildUnitExport(seen.fm, diagram.name, diagram.color);
+  const result = buildUnitExport(seen.flat, diagram.name, diagram.color);
   if (!result.ok) {
     failures++;
     console.log(`  EXPORT REFUSED: ${result.reason}`);

@@ -336,7 +336,7 @@ the roof, which this format says nothing about.
 below claims the volume above it, or when a **stairwell** opens through. Those
 are different intentions in the editor and the same fact for the reader, so
 they are reported together and the reader never has to learn the cause. The
-editor derives both from one place (`FloorManager.voidCells`).
+editor derives both from one place (`Flat.voidCells`, `src/core/flat.ts`).
 
 **Why per cell rather than a room-level flag.** A room-level "this room is
 double height" property would match how the editor thinks, and it would make

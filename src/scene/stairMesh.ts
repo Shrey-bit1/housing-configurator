@@ -42,7 +42,7 @@ const SLAB_T = 0.12;
 const SOFFIT_T = 0.18;
 
 /** Reference rise the OLD deprecated stair was built at, kept because
- *  `FloorManager` still imports it for the deprecated type's scale path. */
+ *  `FlatView` still imports it for the deprecated type's scale path. */
 export const REFERENCE_STAIR_RISE = 3.0;
 
 /**
@@ -131,7 +131,7 @@ export function buildStairGroup(
   sub.rotation.y = -rotation * (Math.PI / 2);
   group.add(sub);
 
-  // What rise this geometry was built at, so FloorManager can tell when a
+  // What rise this geometry was built at, so FlatView can tell when a
   // change of floor height has left it stale (see {@link rebuildStairRise}).
   group.userData.builtRise = storeyHeightM;
   group.userData.edgeMaterial = edgeMaterial;

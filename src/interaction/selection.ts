@@ -1,5 +1,6 @@
 import type { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { ModuleStore, ModuleInstance } from "../core/store";
+import type { RoomsView } from "../scene/roomsView";
 import type { Cell } from "../core/grid";
 import { occupiedCells } from "../core/modules";
 import type { GhostPreview } from "../scene/ghostPreview";
@@ -58,7 +59,7 @@ export type EntranceSelectionAdapter = MarkerSelectionAdapter;
  * deletable, mutually exclusive with module selection.
  *
  * Multi-select is scoped to the ACTIVE FLOOR only (mirrors `store`, reassigned
- * by the FloorManager on floor switch).
+ * by the FlatView on floor switch).
  *
  * `onAfterAction` fires after any committed mutation (move/rotate/mirror/
  * delete of a module or modules, or entrance deletion) so the caller can
@@ -115,8 +116,10 @@ export class SelectionController {
     private picker: Picker,
     private ghost: GhostPreview,
     private groupGhost: GroupGhostPreview,
-    /** Active floor's store — reassigned by the FloorManager on floor switch. */
+    /** Active floor's store — reassigned by the FlatView on floor switch. */
     public store: ModuleStore,
+    /** Active floor's room objects — reassigned with `store`. */
+    public rooms: RoomsView,
     private controls: OrbitControls,
     private dragDrop: DragDropController,
     /** Fired after a committed mutation (for undo/redo snapshots). */
@@ -176,7 +179,7 @@ export class SelectionController {
 
   /** Clear selection (module AND entrance) and any hover cue. Used across
    *  floor switches, resize culls, restores, imports, and the central Escape
-   *  handler — called BEFORE the FloorManager reassigns `store` on a floor
+   *  handler — called BEFORE the FlatView reassigns `store` on a floor
    *  switch, so hover/selection cleanup always resolves against the correct
    *  (about-to-be-inactive) floor's instances. */
   deselect(): void {
@@ -208,7 +211,7 @@ export class SelectionController {
   private clearModuleSelection(): void {
     for (const id of this.selectedIds) {
       const inst = this.store.instances.get(id);
-      if (inst) setSelected(inst.group, false);
+      if (inst) setSelected(this.rooms.objectOf(inst.id), false);
     }
     this.selectedIds.clear();
   }
@@ -220,7 +223,7 @@ export class SelectionController {
     this.selectedIds = new Set(ids);
     for (const id of this.selectedIds) {
       const inst = this.store.instances.get(id);
-      if (inst) setSelected(inst.group, true);
+      if (inst) setSelected(this.rooms.objectOf(inst.id), true);
     }
     this.onSelectionChange?.();
   }
@@ -237,10 +240,10 @@ export class SelectionController {
     const inst = this.store.instances.get(id);
     if (this.selectedIds.has(id)) {
       this.selectedIds.delete(id);
-      if (inst) setSelected(inst.group, false);
+      if (inst) setSelected(this.rooms.objectOf(inst.id), false);
     } else {
       this.selectedIds.add(id);
-      if (inst) setSelected(inst.group, true);
+      if (inst) setSelected(this.rooms.objectOf(inst.id), true);
     }
     this.onSelectionChange?.();
   }
@@ -267,12 +270,12 @@ export class SelectionController {
     if (this.hoveredId === id) return;
     if (this.hoveredId) {
       const prev = this.store.instances.get(this.hoveredId);
-      if (prev) setHovered(prev.group, false, this.selectedIds.has(this.hoveredId));
+      if (prev) setHovered(this.rooms.objectOf(prev.id), false, this.selectedIds.has(this.hoveredId));
     }
     this.hoveredId = id;
     if (id) {
       const inst = this.store.instances.get(id);
-      if (inst) setHovered(inst.group, true, this.selectedIds.has(id));
+      if (inst) setHovered(this.rooms.objectOf(inst.id), true, this.selectedIds.has(id));
     }
   }
 
@@ -283,8 +286,8 @@ export class SelectionController {
       this.setHover(null);
       return;
     }
-    const obj = this.picker.groupAt(e.clientX, e.clientY, this.store.groups);
-    const inst = this.store.instanceFromObject(obj);
+    const obj = this.picker.groupAt(e.clientX, e.clientY, this.rooms.groups);
+    const inst = this.rooms.instanceFromObject(obj);
     this.setHover(inst ? inst.id : null);
   }
 
@@ -311,8 +314,8 @@ export class SelectionController {
       return;
     }
 
-    const obj = this.picker.groupAt(e.clientX, e.clientY, this.store.groups);
-    const inst = this.store.instanceFromObject(obj);
+    const obj = this.picker.groupAt(e.clientX, e.clientY, this.rooms.groups);
+    const inst = this.rooms.instanceFromObject(obj);
     if (!inst) {
       // Empty space: deselect and let OrbitControls handle the drag (orbit —
       // see the class doc for why marquee-select isn't layered on top of this).
@@ -377,7 +380,7 @@ export class SelectionController {
       if (this.dragIds!.size > 1) {
         this.groupMembers = [...this.dragIds!].map((id) => {
           const m = this.store.instances.get(id)!;
-          m.group.visible = false;
+          this.rooms.objectOf(m.id).visible = false;
           return {
             id,
             def: m.def,
@@ -391,7 +394,7 @@ export class SelectionController {
         });
         this.groupGhost.begin(this.groupMembers);
       } else {
-        this.pressed.group.visible = false;
+        this.rooms.objectOf(this.pressed.id).visible = false;
         this.ghost.begin(this.pressed.def, this.moveRotation, this.moveMirrored);
       }
     }
@@ -473,17 +476,17 @@ export class SelectionController {
       // all-or-nothing) — just restore visibility either way.
       for (const id of dragIds) {
         const fresh = this.store.instances.get(id);
-        if (fresh) fresh.group.visible = true;
+        if (fresh) this.rooms.objectOf(fresh.id).visible = true;
       }
       this.groupGhost.clear();
     } else if (!committed) {
       // Invalid drop: leave the module where it was.
-      inst.group.visible = true;
+      this.rooms.objectOf(inst.id).visible = true;
       this.ghost.clear();
     } else {
       // move() may have rebuilt the group; make sure it's visible & selected.
       const fresh = this.store.instances.get(inst.id);
-      if (fresh) fresh.group.visible = true;
+      if (fresh) this.rooms.objectOf(fresh.id).visible = true;
       this.ghost.clear();
     }
 

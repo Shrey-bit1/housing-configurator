@@ -1,4 +1,3 @@
-import * as THREE from "three";
 import { Grid, type Cell } from "./grid";
 import {
   MODULE_DEFS,
@@ -6,9 +5,9 @@ import {
   type ModuleDef,
   type ModuleType,
 } from "./modules";
-import { buildModuleMesh, setSelected } from "../scene/moduleMesh";
 
-/** A placed module: its type, current pose, and its rendered group. */
+/** A placed module: its type and current pose. Plain data: its 3D object
+ *  lives in the floor's {@link RoomsView} (`src/scene/roomsView.ts`). */
 export interface ModuleInstance {
   id: string;
   def: ModuleDef;
@@ -22,17 +21,17 @@ export interface ModuleInstance {
    *  volume of the floor above its own footprint. The room BELOW the void owns
    *  it, so this flag lives on the lower room and the cells above are blocked
    *  for placement exactly as a stairwell blocks them
-   *  ({@link FloorManager.voidCells}). Default false, meaningful only for a
+   *  (`Flat.voidCells`). Default false, meaningful only for a
    *  non-cluster room; toggled through {@link ModuleStore.setDoubleHeight},
    *  never written directly, because the floor above has to be checked first. */
   doubleHeight: boolean;
-  group: THREE.Group;
 }
 
 /**
- * Owns every placed module and is the one place that mutates both the grid
- * occupancy map and the scene graph together, keeping them in lock-step.
- * All placement / move / rotate / delete flows go through here.
+ * Owns every placed module and is the one place that mutates them and the
+ * grid occupancy map together, keeping the two in lock-step. All placement /
+ * move / rotate / delete flows go through here. Holds data only; views
+ * follow it through {@link subscribe}.
  */
 export class ModuleStore {
   readonly instances = new Map<string, ModuleInstance>();
@@ -42,23 +41,35 @@ export class ModuleStore {
    *  move/reconcile). Used to recompute vertical floor stacking. */
   onChange?: () => void;
 
+  /** Views following the placed modules (the floor's `RoomsView`). Told of
+   *  every change, before {@link onChange}, and also after a grid resize. */
+  private listeners: (() => void)[] = [];
+
+  subscribe(fn: () => void): void {
+    this.listeners.push(fn);
+  }
+
+  private notify(): void {
+    for (const fn of this.listeners) fn();
+  }
+
+  /** A change: views first, then {@link onChange}. */
+  private changed(): void {
+    this.notify();
+    this.onChange?.();
+  }
+
   /**
    * Optional extra placement constraint beyond grid occupancy, keyed on the def.
    * Used for cross-floor rules the grid alone can't see — e.g. a stair needs
    * clear floor plate on the floor ABOVE. Returns false to block. Set by the
-   * FloorManager (which knows the floor stack). */
+   * Flat (which knows the floor stack). */
   extraPlacementCheck?: (def: ModuleDef, cells: Cell[]) => boolean;
-
-  /** Wall height (world units) a new/rebuilt room shell should build its
-   *  walls to — the floor's true floor-to-floor height. Set by FloorManager
-   *  (which knows it); `buildModuleMesh` falls back to the def's own nominal
-   *  height when this is unset. */
-  wallHeightProvider?: () => number;
 
   /**
    * Can this room take the volume above its own footprint (run 0021)? Returns
    * the cells that are in the way, EMPTY when the mark is allowed. Set by the
-   * FloorManager, which is the only thing that knows the floor stack. Unset
+   * Flat, which is the only thing that knows the floor stack. Unset
    * means unknown, which is treated as allowed.
    *
    * Modelled on {@link extraPlacementCheck}, but it returns the OBSTRUCTION
@@ -69,16 +80,7 @@ export class ModuleStore {
    */
   doubleHeightObstruction?: (cells: Cell[]) => Cell[];
 
-  /**
-   * @param container the THREE container (a floor's group) meshes are added to,
-   *   so the whole floor can be offset/dimmed by transforming that one group.
-   */
-  constructor(private container: THREE.Object3D, private grid: Grid) {}
-
-  /** Groups for raycasting against placed modules. */
-  get groups(): THREE.Group[] {
-    return [...this.instances.values()].map((i) => i.group);
-  }
+  constructor(private grid: Grid) {}
 
   /** Tallest placed ROOM height in cells (furniture ignored); 0 if no rooms. */
   get maxRoomHeightCells(): number {
@@ -97,18 +99,6 @@ export class ModuleStore {
     return this.extraPlacementCheck ? this.extraPlacementCheck(def, cells) : true;
   }
 
-  /** Resolve a group (or any descendant's group) back to its instance. */
-  instanceFromObject(obj: THREE.Object3D | null): ModuleInstance | null {
-    let o = obj;
-    while (o) {
-      for (const inst of this.instances.values()) {
-        if (inst.group === o) return inst;
-      }
-      o = o.parent;
-    }
-    return null;
-  }
-
   /** Place a new module if the cells are free & in bounds. Returns it or null. */
   place(
     type: ModuleType,
@@ -121,14 +111,10 @@ export class ModuleStore {
     if (!this.canPlaceInstance(def, cells)) return null;
 
     const id = `m${this.nextId++}`;
-    const group = buildModuleMesh(def, rotation, false, this.wallHeightProvider?.(), mirrored);
-    group.position.copy(this.grid.gridToWorld(origin.cx, origin.cz));
-    this.container.add(group);
-
     this.grid.occupy(cells, id);
-    const inst: ModuleInstance = { id, def, origin, rotation, mirrored, doubleHeight: false, group };
+    const inst: ModuleInstance = { id, def, origin, rotation, mirrored, doubleHeight: false };
     this.instances.set(id, inst);
-    this.onChange?.();
+    this.changed();
     return inst;
   }
 
@@ -147,26 +133,9 @@ export class ModuleStore {
     this.grid.free(id);
     this.grid.occupy(cells, id);
     inst.origin = origin;
-
-    if (rotation !== inst.rotation || nextMirrored !== inst.mirrored) {
-      // Rebuild the mesh so cube/wall/prop layout matches the new pose exactly.
-      // (Both rotation and mirror are baked into the geometry — never a group
-      // transform — so a mesh rebuild is the only way to reflect a mirror flip.)
-      const prevMat = inst.group.userData.material as
-        | THREE.MeshStandardMaterial
-        | undefined;
-      const selected = !!prevMat && prevMat.emissive.getHex() !== 0;
-      this.container.remove(inst.group);
-      inst.group = buildModuleMesh(
-        inst.def, rotation, false, this.wallHeightProvider?.(), nextMirrored
-      );
-      this.container.add(inst.group);
-      inst.rotation = rotation;
-      inst.mirrored = nextMirrored;
-      if (selected) setSelected(inst.group, true);
-    }
-    inst.group.position.copy(this.grid.gridToWorld(origin.cx, origin.cz));
-    this.onChange?.();
+    inst.rotation = rotation;
+    inst.mirrored = nextMirrored;
+    this.changed();
     return true;
   }
 
@@ -183,7 +152,7 @@ export class ModuleStore {
    * `{ ok: true }` when it committed, or `{ ok: false, blockedBy }` naming the
    * cells on the floor above that are in the way.
    *
-   * THE ROOM BELOW OWNS THE VOID, so the mark lives here and the FloorManager
+   * THE ROOM BELOW OWNS THE VOID, so the mark lives here and the Flat
    * turns it into blocked cells on the floor above. Only a real room can carry
    * it: furniture has no volume worth opening, and a connector cluster is drawn
    * as one merged shell, so a flag on a single piece of it would have nothing
@@ -205,7 +174,7 @@ export class ModuleStore {
       if (blockedBy.length > 0) return { ok: false, blockedBy };
     }
     inst.doubleHeight = on;
-    this.onChange?.();
+    this.changed();
     return { ok: true };
   }
 
@@ -223,9 +192,8 @@ export class ModuleStore {
     const inst = this.instances.get(id);
     if (!inst) return;
     this.grid.free(id);
-    this.container.remove(inst.group);
     this.instances.delete(id);
-    this.onChange?.();
+    this.changed();
   }
 
   /** Remove several instances as ONE action (single `onChange`, so downstream
@@ -236,10 +204,9 @@ export class ModuleStore {
       const inst = this.instances.get(id);
       if (!inst) continue;
       this.grid.free(id);
-      this.container.remove(inst.group);
       this.instances.delete(id);
     }
-    this.onChange?.();
+    this.changed();
   }
 
   /**
@@ -268,9 +235,8 @@ export class ModuleStore {
     for (const { inst, origin, cells } of resolved) {
       this.grid.occupy(cells, inst.id);
       inst.origin = origin;
-      inst.group.position.copy(this.grid.gridToWorld(origin.cx, origin.cz));
     }
-    this.onChange?.();
+    this.changed();
     return true;
   }
 
@@ -305,7 +271,7 @@ export class ModuleStore {
     } finally {
       this.onChange = savedOnChange;
     }
-    this.onChange?.();
+    this.changed();
     return placed;
   }
 
@@ -324,11 +290,12 @@ export class ModuleStore {
         this.remove(inst.id);
         culled.push(inst.id);
       } else {
-        // Re-occupy (occupancy survives resize, but be safe) and reposition.
+        // Re-occupy (occupancy survives resize, but be safe).
         this.grid.occupy(cells, inst.id);
-        inst.group.position.copy(this.grid.gridToWorld(inst.origin.cx, inst.origin.cz));
       }
     }
+    // The world origin shifts with the grid size: views reposition.
+    this.notify();
     return culled;
   }
 }

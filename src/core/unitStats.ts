@@ -10,7 +10,7 @@ import type { UnitStorey } from "./unitExport";
  * edge's width (one cell, `CELL_SIZE`) across every storey.
  *
  * Its own file rather than a function in `unitExport.ts`: that module's
- * `import type { FloorManager }` is erased at compile time, but pulling in
+ * `import type { Flat }` is erased at compile time, but pulling in
  * its RUNTIME exports drags in `./adjacencyGraph`, `./door` and `./windows`
  * behind it, which `unitExport.test.ts`'s own header explains is the reason
  * that suite avoids importing `unitExport.ts` at all — a fast test for this

@@ -102,7 +102,7 @@ export class GhostPreview {
   private placed = false;
 
   /** Parent container (the active floor's group), grid, and store — all swapped
-   *  by the FloorManager when the active floor changes so the ghost previews on
+   *  by the FlatView when the active floor changes so the ghost previews on
    *  it (the store supplies cross-floor placement validity, e.g. for stairs). */
   constructor(
     public parent: THREE.Object3D,

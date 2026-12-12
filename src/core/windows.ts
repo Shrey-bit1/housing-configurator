@@ -21,7 +21,7 @@ import {
  * Windows are DERIVED, never stored: this decides, per room, which of its
  * exterior cell-edges get glazed and with which panel-kit variant, from the
  * room type + its exterior edges + the floor height. Regenerated on every wall
- * rebuild (see FloorManager.rebuildWalls), exactly like cluster shells and
+ * rebuild (see Flat.deriveWindows), exactly like cluster shells and
  * stair holes. The renderer (moduleMesh.buildBoundaryWalls) consumes the
  * per-edge assignment; the W1 rule consumes the achieved-vs-target stat.
  *

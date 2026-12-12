@@ -1,14 +1,9 @@
-import "./selectionReadout";
 import { computeDwellingGraph } from "../core/adjacencyGraph";
 import { GraphView } from "../ui/graphView";
 import * as W from "../core/words";
 import { cutawayToggle, displayBody, displayHeader, displaySummary, graphCanvas, graphFloorLabel, graphLegend, graphRelayoutBtn, graphToggleDepth, graphToggleTouch, modelViewBtn, resetBtn, shortcutsBtn, shortcutsClose, shortcutsPanel, topViewBtn, viewControls, viewToggle } from "./dom";
-import { controls, ctx, floors } from "./scene";
+import { controls, ctx, flat, flatView } from "./scene";
 import { seedsToggle } from "./compass";
-
-// ---- Shortcuts legend (static content in index.html; just a visibility toggle) ----
-shortcutsBtn.addEventListener("click", () => shortcutsPanel.classList.toggle("open"));
-shortcutsClose.addEventListener("click", () => shortcutsPanel.classList.remove("open"));
 
 // ---- Camera framing: zoom-to-extent + plan (top) view ----
 // "Zoom to extent" frames the camera on the actual content (all placed rooms/
@@ -21,9 +16,8 @@ export function resetToExtent(): void {
     exitPlanMode(); // exitPlanMode already re-frames axo
     return;
   }
-  ctx.frameBox(floors.contentBox(), "axo");
+  ctx.frameBox(flatView.contentBox(), "axo");
 }
-resetBtn.addEventListener("click", resetToExtent);
 
 // ---- Plan (top) view ----
 // Looking straight down a multi-floor building only shows the topmost visible
@@ -40,9 +34,9 @@ export let prePlanVisibility: boolean[] = [];
  *  — floors above it hidden, floors at-or-below restored to their pre-plan
  *  (or since-manually-toggled, see onToggleFloorVisibility) state. */
 export function applyPlanVisibility(): void {
-  const activeIdx = floors.activeIndexValue;
-  floors.floors.forEach((_, i) => {
-    floors.setFloorVisible(i, i <= activeIdx ? (prePlanVisibility[i] ?? true) : false);
+  const activeIdx = flatView.activeIndexValue;
+  flat.floors.forEach((_, i) => {
+    flatView.setFloorVisible(i, i <= activeIdx ? (prePlanVisibility[i] ?? true) : false);
   });
 }
 
@@ -59,8 +53,8 @@ export function syncDisplaySummary(): void {
   const on: string[] = [];
   if (cutawayToggle.classList.contains("active")) on.push("Cutaway");
   if (seedsToggle.classList.contains("active")) on.push("Seeds");
-  if (floors.structureViewOn) on.push("Structure");
-  if (floors.interfaceViewOn) on.push("Interface");
+  if (flatView.structureViewOn) on.push("Structure");
+  if (flatView.interfaceViewOn) on.push("Interface");
   displaySummary.textContent = on.length ? on.join(" \u00b7 ") : W.DISPLAY_NOTHING_ON;
 }
 
@@ -75,11 +69,11 @@ export function enterPlanMode(): void {
   if (planMode) return;
   setDiagramVisible(false); // mutually exclusive with the bubble-diagram view
   planMode = true;
-  prePlanVisibility = floors.floors.map((_, i) => floors.isFloorVisible(i));
+  prePlanVisibility = flat.floors.map((_, i) => flatView.isFloorVisible(i));
   applyPlanVisibility();
-  floors.setDoorArcsVisible(true); // door-swing arcs are a plan-view symbol
+  flatView.setDoorArcsVisible(true); // door-swing arcs are a plan-view symbol
   controls.enableRotate = false;
-  ctx.frameBox(floors.contentBox(), "top");
+  ctx.frameBox(flatView.contentBox(), "top");
   syncViewSegments();
 }
 
@@ -88,35 +82,15 @@ export function enterPlanMode(): void {
 export function exitPlanMode(): void {
   if (!planMode) return;
   planMode = false;
-  prePlanVisibility.forEach((v, i) => floors.setFloorVisible(i, v));
-  floors.setDoorArcsVisible(false); // arcs are plan-only
+  prePlanVisibility.forEach((v, i) => flatView.setFloorVisible(i, v));
+  flatView.setDoorArcsVisible(false); // arcs are plan-only
   controls.enableRotate = true;
-  ctx.frameBox(floors.contentBox(), "axo");
+  ctx.frameBox(flatView.contentBox(), "axo");
   syncViewSegments();
 }
 
-modelViewBtn.addEventListener("click", () => {
-  setDiagramVisible(false);
-  exitPlanMode();
-  syncViewSegments();
-});
-topViewBtn.addEventListener("click", () => {
-  setDiagramVisible(false); // plan and diagram are exclusive
-  enterPlanMode();
-  syncViewSegments();
-});
-
 // ---- Bubble-diagram (adjacency graph) view ----
-export const graphView = new GraphView(
-  graphCanvas,
-  () => computeDwellingGraph(floors.floors),
-  () => floors.activeIndexValue,
-  graphFloorLabel,
-  graphLegend,
-  graphToggleTouch,
-  graphToggleDepth,
-  graphRelayoutBtn
-);
+export let graphView: GraphView;
 
 function setDiagramVisible(show: boolean): void {
   if (graphView.visible === show) return;
@@ -128,17 +102,50 @@ function setDiagramVisible(show: boolean): void {
   viewControls.style.display = hide; // cutaway toggle + compass dial
   syncViewSegments();
 }
-viewToggle.addEventListener("click", () => {
-  setDiagramVisible(true);
-  syncViewSegments();
-});
 
-// ---- Display card ----
-// Collapsed by default: the summary in the header is what makes that readable,
-// so the card only has to open when something is being changed.
-displayHeader.addEventListener("click", () => {
-  const open = !displayBody.classList.contains("open");
-  displayBody.classList.toggle("open", open);
-  displayHeader.setAttribute("aria-expanded", String(open));
-  displayHeader.classList.toggle("open", open);
-});
+/** Wire the shortcuts panel, Frame, the three view buttons and the Display
+ *  card, and create the bubble diagram. */
+export function initViews(): void {
+  // ---- Shortcuts legend (static content in index.html; just a visibility toggle) ----
+  shortcutsBtn.addEventListener("click", () => shortcutsPanel.classList.toggle("open"));
+  shortcutsClose.addEventListener("click", () => shortcutsPanel.classList.remove("open"));
+
+  resetBtn.addEventListener("click", resetToExtent);
+
+  modelViewBtn.addEventListener("click", () => {
+    setDiagramVisible(false);
+    exitPlanMode();
+    syncViewSegments();
+  });
+  topViewBtn.addEventListener("click", () => {
+    setDiagramVisible(false); // plan and diagram are exclusive
+    enterPlanMode();
+    syncViewSegments();
+  });
+
+  graphView = new GraphView(
+    graphCanvas,
+    () => computeDwellingGraph(flat.floors),
+    () => flatView.activeIndexValue,
+    graphFloorLabel,
+    graphLegend,
+    graphToggleTouch,
+    graphToggleDepth,
+    graphRelayoutBtn
+  );
+
+  viewToggle.addEventListener("click", () => {
+    setDiagramVisible(true);
+    syncViewSegments();
+  });
+
+  // ---- Display card ----
+  // Collapsed by default: the summary in the header is what makes that readable,
+  // so the card only has to open when something is being changed.
+  displayHeader.addEventListener("click", () => {
+    const open = !displayBody.classList.contains("open");
+    displayBody.classList.toggle("open", open);
+    displayHeader.setAttribute("aria-expanded", String(open));
+    displayHeader.classList.toggle("open", open);
+  });
+}

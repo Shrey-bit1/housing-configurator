@@ -1,0 +1,1066 @@
+{
+  "flat-2-single-storey.json": {
+    "phase": "ready",
+    "send": "never",
+    "group": null,
+    "floors": [
+      {
+        "rooms": {
+          "bathroom_large": 1,
+          "bathroom_small": 1,
+          "bedroom_large": 1,
+          "bedroom_small": 1,
+          "circulation_double": 11,
+          "circulation_single": 1,
+          "kitchen": 1,
+          "living": 1,
+          "outdoor_double": 10,
+          "recreation": 1
+        },
+        "doors": 11,
+        "entrances": 1
+      }
+    ],
+    "rules": {
+      "hard": 0,
+      "soft": 2,
+      "note": 1,
+      "failed": [
+        "A1",
+        "S7",
+        "WET1"
+      ]
+    }
+  },
+  "flat-3-terrace.json": {
+    "phase": "ready",
+    "send": "never",
+    "group": null,
+    "floors": [
+      {
+        "rooms": {
+          "bathroom_small": 1,
+          "bedroom_large": 1,
+          "bedroom_small": 1,
+          "circulation_double": 3,
+          "kitchen": 1,
+          "living": 1,
+          "outdoor_double": 26
+        },
+        "doors": 5,
+        "entrances": 1
+      }
+    ],
+    "rules": {
+      "hard": 0,
+      "soft": 3,
+      "note": 1,
+      "failed": [
+        "S3",
+        "S5",
+        "WET1"
+      ]
+    }
+  },
+  "unit-1.json": {
+    "phase": "ready",
+    "send": "never",
+    "group": null,
+    "floors": [
+      {
+        "rooms": {
+          "bathroom_large": 1,
+          "bedroom_large": 1,
+          "circulation_double": 10,
+          "circulation_single": 1,
+          "kitchen": 1,
+          "living": 1,
+          "outdoor_double": 9
+        },
+        "doors": 6,
+        "entrances": 1
+      }
+    ],
+    "rules": {
+      "hard": 0,
+      "soft": 1,
+      "note": 2,
+      "failed": [
+        "S3",
+        "S5",
+        "S6"
+      ]
+    }
+  },
+  "unit-2.json": {
+    "phase": "ready",
+    "send": "never",
+    "group": null,
+    "floors": [
+      {
+        "rooms": {
+          "bathroom_large": 1,
+          "bedroom_large": 1,
+          "circulation_double": 5,
+          "kitchen": 1,
+          "living": 1,
+          "outdoor_double": 5,
+          "recreation": 1,
+          "stair": 1
+        },
+        "doors": 7,
+        "entrances": 1
+      },
+      {
+        "rooms": {
+          "bathroom_large": 1,
+          "bedroom_large": 2,
+          "circulation_double": 15,
+          "outdoor_double": 15,
+          "recreation": 1
+        },
+        "doors": 5,
+        "entrances": 0
+      }
+    ],
+    "rules": {
+      "hard": 0,
+      "soft": 4,
+      "note": 3,
+      "failed": [
+        "AC1",
+        "S3",
+        "S5",
+        "S6",
+        "S7"
+      ]
+    }
+  },
+  "unit-3.json": {
+    "phase": "ready",
+    "send": "never",
+    "group": null,
+    "floors": [
+      {
+        "rooms": {
+          "bathroom_large": 1,
+          "bedroom_large": 1,
+          "circulation_double": 18,
+          "kitchen": 1,
+          "living": 1,
+          "outdoor_double": 7
+        },
+        "doors": 4,
+        "entrances": 1
+      }
+    ],
+    "rules": {
+      "hard": 0,
+      "soft": 2,
+      "note": 1,
+      "failed": [
+        "N1",
+        "OR1",
+        "S6"
+      ]
+    }
+  },
+  "unit-4.json": {
+    "phase": "ready",
+    "send": "never",
+    "group": null,
+    "floors": [
+      {
+        "rooms": {
+          "bathroom_full": 1,
+          "bedroom_large": 1,
+          "circulation_double": 5,
+          "kitchen": 1,
+          "living": 1,
+          "outdoor_double": 5,
+          "recreation": 1,
+          "stair_dogleg": 1
+        },
+        "doors": 8,
+        "entrances": 1
+      },
+      {
+        "rooms": {
+          "bathroom_large": 1,
+          "bedroom_large": 2,
+          "circulation_double": 16,
+          "outdoor_double": 15,
+          "recreation": 1
+        },
+        "doors": 6,
+        "entrances": 0
+      }
+    ],
+    "rules": {
+      "hard": 0,
+      "soft": 3,
+      "note": 2,
+      "failed": [
+        "AC1",
+        "S3",
+        "S5",
+        "S6"
+      ]
+    }
+  },
+  "unit-7.json": {
+    "phase": "ready",
+    "send": "never",
+    "group": null,
+    "floors": [
+      {
+        "rooms": {
+          "bathroom_full": 1,
+          "bedroom_large": 1,
+          "circulation_double": 18,
+          "kitchen": 1,
+          "living": 1,
+          "outdoor_double": 9,
+          "stair_straight": 1
+        },
+        "doors": 6,
+        "entrances": 1
+      },
+      {
+        "rooms": {
+          "bathroom_full": 1,
+          "bedroom_large": 1,
+          "circulation_double": 18,
+          "outdoor_double": 9
+        },
+        "doors": 3,
+        "entrances": 0
+      }
+    ],
+    "rules": {
+      "hard": 0,
+      "soft": 4,
+      "note": 2,
+      "failed": [
+        "N1",
+        "S3",
+        "S5",
+        "S6"
+      ]
+    }
+  },
+  "unit-6.json": {
+    "phase": "ready",
+    "send": "never",
+    "group": null,
+    "floors": [
+      {
+        "rooms": {
+          "bathroom_large": 1,
+          "bathroom_small": 1,
+          "bedroom_large": 1,
+          "bedroom_small": 1,
+          "circulation_double": 11,
+          "circulation_single": 1,
+          "kitchen": 1,
+          "living": 1,
+          "outdoor_double": 10,
+          "recreation": 1
+        },
+        "doors": 11,
+        "entrances": 1
+      }
+    ],
+    "rules": {
+      "hard": 0,
+      "soft": 2,
+      "note": 1,
+      "failed": [
+        "A1",
+        "S7",
+        "WET1"
+      ]
+    }
+  },
+  "unit-8.json": {
+    "phase": "ready",
+    "send": "never",
+    "group": null,
+    "floors": [
+      {
+        "rooms": {
+          "bathroom_full": 1,
+          "bedroom_large": 1,
+          "circulation_double": 8,
+          "circulation_single": 2,
+          "kitchen": 1,
+          "living": 1,
+          "outdoor_double": 4
+        },
+        "doors": 5,
+        "entrances": 1
+      }
+    ],
+    "rules": {
+      "hard": 0,
+      "soft": 1,
+      "note": 1,
+      "failed": [
+        "S3",
+        "S6"
+      ]
+    }
+  },
+  "unit-9.json": {
+    "phase": "ready",
+    "send": "never",
+    "group": null,
+    "floors": [
+      {
+        "rooms": {
+          "bathroom_full": 1,
+          "bedroom_large": 1,
+          "circulation_double": 8,
+          "circulation_single": 2,
+          "kitchen": 1,
+          "living": 1,
+          "outdoor_double": 12,
+          "outdoor_single": 4
+        },
+        "doors": 5,
+        "entrances": 1
+      }
+    ],
+    "rules": {
+      "hard": 0,
+      "soft": 1,
+      "note": 1,
+      "failed": [
+        "S3",
+        "S6"
+      ]
+    }
+  },
+  "unit-10.json": {
+    "phase": "ready",
+    "send": "never",
+    "group": null,
+    "floors": [
+      {
+        "rooms": {
+          "bathroom_full": 1,
+          "bedroom_large": 1,
+          "circulation_double": 6,
+          "kitchen": 1,
+          "living": 1,
+          "outdoor_double": 12,
+          "recreation": 1
+        },
+        "doors": 6,
+        "entrances": 1
+      }
+    ],
+    "rules": {
+      "hard": 0,
+      "soft": 1,
+      "note": 1,
+      "failed": [
+        "S3",
+        "S6"
+      ]
+    }
+  },
+  "unit-11.json": {
+    "phase": "ready",
+    "send": "never",
+    "group": null,
+    "floors": [
+      {
+        "rooms": {
+          "bathroom_full": 1,
+          "bedroom_large": 1,
+          "bedroom_small": 1,
+          "circulation_double": 15,
+          "circulation_single": 2,
+          "kitchen": 1,
+          "living": 1,
+          "outdoor_double": 14,
+          "outdoor_single": 2,
+          "wc": 1
+        },
+        "doors": 7,
+        "entrances": 1
+      }
+    ],
+    "rules": {
+      "hard": 0,
+      "soft": 3,
+      "note": 1,
+      "failed": [
+        "OR1",
+        "S3",
+        "S6"
+      ]
+    }
+  },
+  "unit-12.json": {
+    "phase": "ready",
+    "send": "never",
+    "group": null,
+    "floors": [
+      {
+        "rooms": {
+          "bathroom_full": 1,
+          "circulation_double": 15,
+          "kitchen": 1,
+          "living": 1,
+          "outdoor_double": 5,
+          "recreation": 1,
+          "stair_spiral": 1,
+          "wc": 1
+        },
+        "doors": 8,
+        "entrances": 1
+      },
+      {
+        "rooms": {
+          "bedroom_large": 2,
+          "bedroom_small": 1,
+          "circulation_double": 14,
+          "outdoor_double": 13,
+          "outdoor_single": 4
+        },
+        "doors": 6,
+        "entrances": 0
+      }
+    ],
+    "rules": {
+      "hard": 0,
+      "soft": 4,
+      "note": 1,
+      "failed": [
+        "MB1",
+        "N1",
+        "S6"
+      ]
+    }
+  },
+  "unit-13.json": {
+    "phase": "ready",
+    "send": "never",
+    "group": null,
+    "floors": [
+      {
+        "rooms": {
+          "bathroom_full_compact": 1,
+          "bedroom_large": 1,
+          "circulation_double": 8,
+          "circulation_single": 2,
+          "kitchen": 1,
+          "living": 1,
+          "outdoor_double": 4
+        },
+        "doors": 5,
+        "entrances": 1
+      }
+    ],
+    "rules": {
+      "hard": 0,
+      "soft": 1,
+      "note": 1,
+      "failed": [
+        "S3",
+        "S6"
+      ]
+    }
+  },
+  "unit-14.json": {
+    "phase": "ready",
+    "send": "never",
+    "group": null,
+    "floors": [
+      {
+        "rooms": {
+          "bathroom_full_compact": 1,
+          "bedroom_small": 1,
+          "circulation_double": 10,
+          "circulation_single": 2,
+          "kitchen": 1,
+          "living": 1,
+          "outdoor_double": 6,
+          "outdoor_single": 2
+        },
+        "doors": 5,
+        "entrances": 1
+      }
+    ],
+    "rules": {
+      "hard": 0,
+      "soft": 2,
+      "note": 1,
+      "failed": [
+        "S2",
+        "S3",
+        "S6"
+      ]
+    }
+  },
+  "unit-15.json": {
+    "phase": "ready",
+    "send": "never",
+    "group": null,
+    "floors": [
+      {
+        "rooms": {
+          "bathroom_full_compact": 1,
+          "bedroom_small": 1,
+          "circulation_double": 8,
+          "circulation_single": 2,
+          "kitchen": 1,
+          "living": 1
+        },
+        "doors": 4,
+        "entrances": 1
+      }
+    ],
+    "rules": {
+      "hard": 0,
+      "soft": 2,
+      "note": 1,
+      "failed": [
+        "S2",
+        "S3",
+        "S6"
+      ]
+    }
+  },
+  "unit-16.json": {
+    "phase": "ready",
+    "send": "never",
+    "group": null,
+    "floors": [
+      {
+        "rooms": {
+          "bathroom_full": 1,
+          "bedroom_large": 1,
+          "circulation_double": 12,
+          "circulation_single": 2,
+          "kitchen": 1,
+          "living": 1,
+          "outdoor_double": 8,
+          "outdoor_single": 2
+        },
+        "doors": 5,
+        "entrances": 1
+      }
+    ],
+    "rules": {
+      "hard": 0,
+      "soft": 2,
+      "note": 1,
+      "failed": [
+        "S2",
+        "S3",
+        "S6"
+      ]
+    }
+  },
+  "unit-17.json": {
+    "phase": "ready",
+    "send": "never",
+    "group": null,
+    "floors": [
+      {
+        "rooms": {
+          "bathroom_full": 1,
+          "bedroom_small": 1,
+          "circulation_double": 12,
+          "kitchen": 1,
+          "living": 1,
+          "outdoor_double": 6,
+          "outdoor_single": 3,
+          "recreation": 1
+        },
+        "doors": 6,
+        "entrances": 1
+      }
+    ],
+    "rules": {
+      "hard": 0,
+      "soft": 2,
+      "note": 1,
+      "failed": [
+        "OR1",
+        "PG1",
+        "S6"
+      ]
+    }
+  },
+  "unit-18.json": {
+    "phase": "ready",
+    "send": "never",
+    "group": null,
+    "floors": [
+      {
+        "rooms": {
+          "bathroom_full": 1,
+          "bedroom_large": 1,
+          "circulation_double": 11,
+          "circulation_single": 2,
+          "kitchen": 1,
+          "living": 1,
+          "outdoor_double": 8,
+          "wc": 1
+        },
+        "doors": 6,
+        "entrances": 1
+      }
+    ],
+    "rules": {
+      "hard": 0,
+      "soft": 1,
+      "note": 1,
+      "failed": [
+        "S3",
+        "S6"
+      ]
+    }
+  },
+  "unit-19.json": {
+    "phase": "ready",
+    "send": "never",
+    "group": null,
+    "floors": [
+      {
+        "rooms": {
+          "bathroom_full_compact": 1,
+          "circulation_double": 10,
+          "kitchen": 1,
+          "living": 1,
+          "outdoor_double": 5,
+          "outdoor_single": 5,
+          "stair_spiral": 1
+        },
+        "doors": 5,
+        "entrances": 1
+      },
+      {
+        "rooms": {
+          "bedroom_large": 1,
+          "circulation_double": 10
+        },
+        "doors": 2,
+        "entrances": 0
+      }
+    ],
+    "rules": {
+      "hard": 0,
+      "soft": 4,
+      "note": 1,
+      "failed": [
+        "MB1",
+        "N1",
+        "S6"
+      ]
+    }
+  },
+  "unit-20.json": {
+    "phase": "ready",
+    "send": "never",
+    "group": null,
+    "floors": [
+      {
+        "rooms": {
+          "bathroom_full": 1,
+          "bedroom_large": 1,
+          "circulation_double": 12,
+          "circulation_single": 2,
+          "kitchen": 1,
+          "living": 1,
+          "outdoor_double": 12,
+          "outdoor_single": 3
+        },
+        "doors": 5,
+        "entrances": 1
+      }
+    ],
+    "rules": {
+      "hard": 0,
+      "soft": 2,
+      "note": 1,
+      "failed": [
+        "S2",
+        "S3",
+        "S6"
+      ]
+    }
+  },
+  "unit-21.json": {
+    "phase": "ready",
+    "send": "never",
+    "group": null,
+    "floors": [
+      {
+        "rooms": {
+          "bathroom_full": 1,
+          "bedroom_large": 1,
+          "bedroom_small": 1,
+          "circulation_double": 19,
+          "kitchen": 1,
+          "living": 1,
+          "outdoor_double": 4,
+          "outdoor_single": 4,
+          "recreation": 1,
+          "wc": 1
+        },
+        "doors": 9,
+        "entrances": 1
+      }
+    ],
+    "rules": {
+      "hard": 0,
+      "soft": 3,
+      "note": 1,
+      "failed": [
+        "OR1",
+        "S3",
+        "S6"
+      ]
+    }
+  },
+  "unit-22.json": {
+    "phase": "ready",
+    "send": "never",
+    "group": null,
+    "floors": [
+      {
+        "rooms": {
+          "bathroom_full": 1,
+          "bedroom_large": 1,
+          "bedroom_small": 1,
+          "circulation_double": 16,
+          "circulation_single": 2,
+          "kitchen": 1,
+          "living": 1,
+          "outdoor_double": 16,
+          "outdoor_single": 2
+        },
+        "doors": 6,
+        "entrances": 1
+      }
+    ],
+    "rules": {
+      "hard": 0,
+      "soft": 3,
+      "note": 1,
+      "failed": [
+        "OR1",
+        "S3",
+        "S6"
+      ]
+    }
+  },
+  "unit-23.json": {
+    "phase": "ready",
+    "send": "never",
+    "group": null,
+    "floors": [
+      {
+        "rooms": {
+          "bathroom_full": 1,
+          "circulation_double": 15,
+          "kitchen": 1,
+          "living": 1,
+          "recreation": 1,
+          "stair_spiral": 1,
+          "wc": 1
+        },
+        "doors": 6,
+        "entrances": 1
+      },
+      {
+        "rooms": {
+          "bedroom_large": 2,
+          "circulation_double": 14,
+          "outdoor_double": 4,
+          "outdoor_single": 4
+        },
+        "doors": 4,
+        "entrances": 0
+      }
+    ],
+    "rules": {
+      "hard": 0,
+      "soft": 5,
+      "note": 1,
+      "failed": [
+        "MB1",
+        "N1",
+        "S2",
+        "S6"
+      ]
+    }
+  },
+  "unit-24.json": {
+    "phase": "ready",
+    "send": "never",
+    "group": null,
+    "floors": [
+      {
+        "rooms": {
+          "bathroom_full": 1,
+          "bedroom_large": 1,
+          "bedroom_small": 1,
+          "circulation_double": 18,
+          "circulation_single": 2,
+          "kitchen": 1,
+          "living": 1,
+          "outdoor_double": 16,
+          "recreation": 1,
+          "wc": 1
+        },
+        "doors": 8,
+        "entrances": 1
+      }
+    ],
+    "rules": {
+      "hard": 0,
+      "soft": 4,
+      "note": 1,
+      "failed": [
+        "OR1",
+        "S2",
+        "S3",
+        "S6",
+        "W1"
+      ]
+    }
+  },
+  "unit-25.json": {
+    "phase": "ready",
+    "send": "never",
+    "group": null,
+    "floors": [
+      {
+        "rooms": {
+          "bathroom_full": 1,
+          "circulation_double": 15,
+          "circulation_single": 2,
+          "kitchen": 1,
+          "living": 1,
+          "outdoor_double": 5,
+          "outdoor_single": 5,
+          "recreation": 1,
+          "stair_spiral": 1,
+          "wc": 1
+        },
+        "doors": 8,
+        "entrances": 1
+      },
+      {
+        "rooms": {
+          "bedroom_large": 2,
+          "bedroom_small": 1,
+          "circulation_double": 14,
+          "circulation_single": 2,
+          "outdoor_double": 11,
+          "outdoor_single": 8
+        },
+        "doors": 6,
+        "entrances": 0
+      }
+    ],
+    "rules": {
+      "hard": 0,
+      "soft": 4,
+      "note": 1,
+      "failed": [
+        "MB1",
+        "N1",
+        "S6"
+      ]
+    }
+  },
+  "unit-26.json": {
+    "phase": "ready",
+    "send": "never",
+    "group": null,
+    "floors": [
+      {
+        "rooms": {
+          "bathroom_full": 1,
+          "bedroom_large": 2,
+          "bedroom_small": 1,
+          "circulation_double": 28,
+          "kitchen": 1,
+          "living": 1,
+          "outdoor_double": 15,
+          "recreation": 1,
+          "wc": 1
+        },
+        "doors": 10,
+        "entrances": 1
+      }
+    ],
+    "rules": {
+      "hard": 0,
+      "soft": 4,
+      "note": 1,
+      "failed": [
+        "OR1",
+        "S3",
+        "S6"
+      ]
+    }
+  },
+  "unit-27.json": {
+    "phase": "ready",
+    "send": "never",
+    "group": null,
+    "floors": [
+      {
+        "rooms": {
+          "bathroom_full": 1,
+          "bedroom_large": 2,
+          "bedroom_small": 1,
+          "circulation_double": 17,
+          "kitchen": 1,
+          "stair_spiral": 1,
+          "wc": 1
+        },
+        "doors": 7,
+        "entrances": 1
+      },
+      {
+        "rooms": {
+          "circulation_double": 16,
+          "living": 1,
+          "outdoor_double": 20,
+          "recreation": 1
+        },
+        "doors": 6,
+        "entrances": 0
+      }
+    ],
+    "rules": {
+      "hard": 0,
+      "soft": 5,
+      "note": 1,
+      "failed": [
+        "N1",
+        "OR1",
+        "PG1",
+        "S6"
+      ]
+    }
+  },
+  "unit-5.json": {
+    "phase": "ready",
+    "send": "never",
+    "group": null,
+    "floors": [
+      {
+        "rooms": {
+          "bathroom_small": 1,
+          "bedroom_large": 1,
+          "bedroom_small": 1,
+          "circulation_double": 3,
+          "kitchen": 1,
+          "living": 1,
+          "outdoor_double": 26
+        },
+        "doors": 5,
+        "entrances": 1
+      }
+    ],
+    "rules": {
+      "hard": 0,
+      "soft": 3,
+      "note": 1,
+      "failed": [
+        "S3",
+        "S5",
+        "WET1"
+      ]
+    }
+  },
+  "unit-29.json": {
+    "phase": "ready",
+    "send": "never",
+    "group": null,
+    "floors": [
+      {
+        "rooms": {
+          "bathroom_full": 1,
+          "bedroom_large": 1,
+          "bedroom_small": 1,
+          "circulation_double": 16,
+          "circulation_single": 2,
+          "kitchen": 1,
+          "living": 1,
+          "outdoor_double": 18,
+          "recreation": 1,
+          "wc": 1
+        },
+        "doors": 8,
+        "entrances": 1
+      }
+    ],
+    "rules": {
+      "hard": 0,
+      "soft": 4,
+      "note": 1,
+      "failed": [
+        "OR1",
+        "S2",
+        "S3",
+        "S6",
+        "W1"
+      ]
+    }
+  },
+  "unit-31.json": {
+    "phase": "ready",
+    "send": "never",
+    "group": null,
+    "floors": [
+      {
+        "rooms": {
+          "bathroom_full_compact": 1,
+          "circulation_double": 5,
+          "circulation_single": 6,
+          "kitchen": 1,
+          "living": 2,
+          "recreation": 1,
+          "stair_dogleg": 1
+        },
+        "doors": 9,
+        "entrances": 1
+      },
+      {
+        "rooms": {
+          "bedroom_large": 1,
+          "circulation_double": 6,
+          "outdoor_double": 5,
+          "outdoor_single": 7,
+          "recreation": 2
+        },
+        "doors": 3,
+        "entrances": 0
+      }
+    ],
+    "rules": {
+      "hard": 0,
+      "soft": 7,
+      "note": 1,
+      "failed": [
+        "A1",
+        "C1",
+        "MB1",
+        "S3",
+        "S5",
+        "WET1"
+      ]
+    }
+  }
+}

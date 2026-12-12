@@ -59,3 +59,9 @@ reports with no originating prompt. See `.claude/bridge/PROTOCOL.md`.
 | A0002 | 2026-12-07 | The unit export carries the plain room name | complete | A0002-unit-export-carries-the-plain-room-name.report.md |
 | 0048 | 2026-12-11 | A clean repo, a short state file, and main.ts in pieces | complete | 0048-a-clean-repo.report.md |
 | 0049 | 2026-12-11 | Old tests out, the dev hook ready for a browser suite | complete | 0049-old-tests-out-dev-hook-ready.report.md |
+| 0050 | 2026-12-12 | The rules, and one check for every run | complete | 0050-the-rules-and-one-check.report.md |
+| 0051 | 2026-12-12 | Start-up in one place | complete | 0051-start-up-in-one-place.report.md |
+| 0052 | 2026-12-12 | Placed rooms are data | complete | 0052-placed-rooms-are-data.report.md |
+| 0053 | 2026-12-12 | A floor is data | complete | 0053-a-floor-is-data.report.md |
+| 0054 | 2026-12-12 | The flat and its scene | complete | 0054-the-flat-and-its-scene.report.md |
+| 0055 | 2026-12-12 | appState has owners | complete | 0055-appstate-has-owners.report.md |

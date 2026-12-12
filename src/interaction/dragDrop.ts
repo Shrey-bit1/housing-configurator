@@ -1,5 +1,6 @@
 import type { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { ModuleStore } from "../core/store";
+import type { RoomsView } from "../scene/roomsView";
 import { MODULE_DEFS, occupiedCells, type ModuleType } from "../core/modules";
 import type { Cell } from "../core/grid";
 import { settleDrop, type GhostPreview } from "../scene/ghostPreview";
@@ -62,8 +63,10 @@ export class DragDropController {
     private canvas: HTMLCanvasElement,
     private picker: Picker,
     private ghost: GhostPreview,
-    /** Active floor's store — reassigned by the FloorManager on floor switch. */
+    /** Active floor's store — reassigned by the FlatView on floor switch. */
     public store: ModuleStore,
+    /** Active floor's room objects — reassigned with `store`. */
+    public rooms: RoomsView,
     private controls: OrbitControls,
     /** Fired after a placement gesture ends (for undo/redo snapshots). */
     private onAfterAction?: () => void
@@ -151,7 +154,7 @@ export class DragDropController {
       const placed = this.store.place(this.activeType, cell, this.rotation, this.mirrored);
       // The settle is the only thing that says "this one just landed"; without
       // it a commit and a reload look identical.
-      if (placed) settleDrop(placed.group);
+      if (placed) settleDrop(this.rooms.objectOf(placed.id));
     }
     this.cancelPlacement();
     // Snapshot after the placement gesture (no-op if nothing was placed —

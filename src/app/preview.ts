@@ -1,10 +1,8 @@
-import "./compass";
 import * as THREE from "three";
 import { setCutawayEnabled } from "../scene/cutaway";
 import { axoFrame } from "../core/previewFrame";
 import { canvas } from "./dom";
-import { camera, controls, ctx, floors, renderer, scene } from "./scene";
-import { resetToExtent } from "./views";
+import { camera, controls, ctx, flat, flatView, renderer, scene } from "./scene";
 import { cutawayOn, seedsOn } from "./compass";
 
 // ---- One axonometric for every flat (run 0024) ------------------------------
@@ -22,9 +20,9 @@ const PREVIEW_W = 800;
 const PREVIEW_H = 600;
 
 export function captureFlatPreview(): { dataUrl: string; bytes: number } {
-  const savedFloorVisible = floors.floors.map((_, i) => floors.isFloorVisible(i));
-  const savedStructure = floors.structureViewOn;
-  const savedInterface = floors.interfaceViewOn;
+  const savedFloorVisible = flat.floors.map((_, i) => flatView.isFloorVisible(i));
+  const savedStructure = flatView.structureViewOn;
+  const savedInterface = flatView.interfaceViewOn;
   const savedPos = camera.position.clone();
   const savedUp = camera.up.clone();
   const savedZoom = camera.zoom;
@@ -35,19 +33,19 @@ export function captureFlatPreview(): { dataUrl: string; bytes: number } {
   const savedStyleH = canvas.style.height;
 
   try {
-    floors.floors.forEach((_, i) => floors.setFloorVisible(i, true));
+    flat.floors.forEach((_, i) => flatView.setFloorVisible(i, true));
     // Every floor RENDERS solid too, not just visible: a floor other than the
-    // active one is normally dimmed translucent (FloorManager.applyDim), which
+    // active one is normally dimmed translucent (FlatView.applyDim), which
     // read as a ghostly double-exposure over the storey below it the first
     // time this was tried on a two-storey flat. `setDimmed` has no getter to
     // save, but the dim state is entirely a function of the active index
     // (`i !== activeIndexValue`), so restoring means recomputing that, not
     // remembering it.
-    floors.floors.forEach((f) => f.setDimmed(false));
+    flatView.views.forEach((v) => v.setDimmed(false));
     setCutawayEnabled(false);
-    floors.setSeedOutlinesVisible(false);
-    if (floors.structureViewOn) floors.setStructureView(false);
-    if (floors.interfaceViewOn) floors.setInterfaceView(false);
+    flatView.setSeedOutlinesVisible(false);
+    if (flatView.structureViewOn) flatView.setStructureView(false);
+    if (flatView.interfaceViewOn) flatView.setInterfaceView(false);
 
     // A fixed backing resolution, pixel ratio 1 so it comes out exactly
     // PREVIEW_W×PREVIEW_H, and the CSS size matched too so frameBox's own
@@ -59,7 +57,7 @@ export function captureFlatPreview(): { dataUrl: string; bytes: number } {
     canvas.style.height = `${PREVIEW_H}px`;
     renderer.setSize(PREVIEW_W, PREVIEW_H, false);
 
-    const box = floors.contentBox();
+    const box = flatView.contentBox();
     const frame = axoFrame(
       { min: { x: box.min.x, y: box.min.y, z: box.min.z }, max: { x: box.max.x, y: box.max.y, z: box.max.z } },
       PREVIEW_W / PREVIEW_H
@@ -80,14 +78,14 @@ export function captureFlatPreview(): { dataUrl: string; bytes: number } {
     const bytes = Math.max(0, Math.floor(((dataUrl.length - dataUrl.indexOf(",") - 1) * 3) / 4));
     return { dataUrl, bytes };
   } finally {
-    savedFloorVisible.forEach((v, i) => floors.setFloorVisible(i, v));
-    floors.floors.forEach((f, i) => f.setDimmed(i !== floors.activeIndexValue));
+    savedFloorVisible.forEach((v, i) => flatView.setFloorVisible(i, v));
+    flatView.views.forEach((v, i) => v.setDimmed(i !== flatView.activeIndexValue));
     setCutawayEnabled(cutawayOn);
-    floors.setSeedOutlinesVisible(seedsOn);
-    // Mutually exclusive in FloorManager, so only the one that was actually
+    flatView.setSeedOutlinesVisible(seedsOn);
+    // Mutually exclusive in FlatView, so only the one that was actually
     // on needs restoring; the other is already off from the block above.
-    if (savedStructure) floors.setStructureView(true);
-    if (savedInterface) floors.setInterfaceView(true);
+    if (savedStructure) flatView.setStructureView(true);
+    if (savedInterface) flatView.setInterfaceView(true);
     renderer.setPixelRatio(savedPixelRatio);
     canvas.style.width = savedStyleW;
     canvas.style.height = savedStyleH;
@@ -101,8 +99,3 @@ export function captureFlatPreview(): { dataUrl: string; bytes: number } {
     controls.update();
   }
 }
-
-// Initial view: frame whatever's on the (likely empty) starting floor instead
-// of a hardcoded camera position, so this stays correct however the default
-// grid size changes.
-resetToExtent();

@@ -1,14 +1,14 @@
-import "./session";
 import { showToast } from "../ui/toast";
 import { serializeProject, parseProject, ProjectParseError, APP_PROJECT_VERSION } from "../core/projectIO";
 import { buildUnitExport, type DwellingUnitFile } from "../core/unitExport";
 import { slugifyUnitName } from "../library/ids";
 import { unitNameFor, libraryNameFor, libraryIdFor, findLibraryEntry } from "../library/naming";
 import { outputLabel, type OutputKind, type OutputResult } from "../core/savePlan";
+import { afterEdit, type SendState } from "../core/flatState";
 import { projectFileText, unitFileText, projectFileName, unitFileName } from "../core/saveFiles";
 import * as W from "../core/words";
 import { whoLine, publishUnit, publishPreview, type FetchLike } from "../session/session";
-import { commitHistory, floors } from "./scene";
+import { commitHistory, flat } from "./scene";
 import { selection } from "./interaction";
 import { renderSidebar } from "./sidebar";
 import { syncNorthUI } from "./compass";
@@ -16,9 +16,33 @@ import { captureFlatPreview } from "./preview";
 import { clearValidation } from "./validation";
 import { downloadAs, saveColorInput, saveGoBtn, saveResultsEl } from "./save";
 import { groupUrl, hideLanding, saveLibraryBtn, saveProjectCopyBtn, saveUnitFileBtn, showLanding } from "./landing";
-import { readManifestEntries, saveDesignNumber, syncSaveDialog } from "./session";
-import { unitBrowser } from "./library";
-import { appState } from "./state";
+import { readManifestEntries, saveDesignNumber, session, syncSaveDialog } from "./session";
+import { forgetOpenLibraryUnit, unitBrowser } from "./library";
+
+// ---- How far this flat has got towards the group ---------------------------
+// In this visit (run 0034, a third state in run 0035). It is what turns step
+// 02's one red button from the send button into the way to the group, and what
+// puts the line under it saying the group is looking at an older flat. ONE
+// value: the rules that read it are `sendButtonLabel` and `staleNotice` in
+// src/core/flatState.ts, and `afterEdit` is the only thing that moves it on an
+// edit. This file is its one owner: `runSend` sets "sent", and other files call
+// `sendStateAfterEdit` or `resetSendState`.
+export let sendState: SendState = "never";
+
+/** An edit to the flat moves the send state on (`afterEdit`). */
+export function sendStateAfterEdit(): void {
+  sendState = afterEdit(sendState);
+}
+
+/** Nothing of this flat has been sent ("Start again"). */
+export function resetSendState(): void {
+  sendState = "never";
+}
+
+/** Once the colour is touched by hand it stops following the name hash, for
+ *  the rest of the session. Set by the colour field's listener in
+ *  `initResults`, read by `syncSaveDialog`. */
+export let saveColorTouched = false;
 
 // ---- Result lines -----------------------------------------------------------
 // One per selected output, in the dialog rather than as toasts, because a unit
@@ -76,7 +100,7 @@ async function runSend(): Promise<void> {
   setSaveResult("publish", "pending", "sending…");
   saveGoBtn.disabled = true;
 
-  const built = buildUnitExport(floors, unitName, saveColorInput.value);
+  const built = buildUnitExport(flat, unitName, saveColorInput.value);
   if (!built.ok) {
     setSaveResult("publish", "failed", `not sent — ${built.reason}`);
     syncSaveDialog();
@@ -86,31 +110,31 @@ async function runSend(): Promise<void> {
   const id = slugifyUnitName(unitName);
   const text = unitFileText(built.file);
   const doFetch: FetchLike = (url, init) => fetch(url, init);
-  const r = await publishUnit(doFetch, "", appState.session, id, unitName, text, false);
+  const r = await publishUnit(doFetch, "", session, id, unitName, text, false);
   if (r.ok) {
     // Words, run 0026: "Sent to <code> as <label>", the brief's exact phrasing.
     // The version shows only when it moved, since "version 1" says nothing a
     // first send does not already imply.
-    let line = W.sentTo(appState.session.code, r.label);
+    let line = W.sentTo(session.code, r.label);
     if (r.version > 1) line += `, version ${r.version}`;
     // The axonometric follows to the SAME id. A failed preview is noted on the
     // same line and never undoes the flat itself.
     const preview = captureFlatPreview();
     if (preview.dataUrl.startsWith("data:image/jpeg") && preview.bytes >= 1000) {
       const jpeg = await fetch(preview.dataUrl).then((res) => res.blob());
-      const pr = await publishPreview(doFetch, "", appState.session.code, r.id, jpeg);
+      const pr = await publishPreview(doFetch, "", session.code, r.id, jpeg);
       if (!pr.ok) line += ` (preview not sent — ${pr.reason})`;
     } else {
       line += ` (preview not sent — read back ${preview.bytes} bytes)`;
     }
     line += " · open Units to see your group.";
     setSaveResult("publish", "written", line);
-    appState.sendState = "sent"; // the button now reads "Go to your group"
+    sendState = "sent"; // the button now reads "Go to your group"
     void unitBrowser.refresh(); // an open panel shows the neighbours' list with this flat in it
   } else {
     const detail =
       r.ownerResident !== undefined
-        ? `not sent — ${r.ownerResident} already has ${unitName} in ${appState.session.code}`
+        ? `not sent — ${r.ownerResident} already has ${unitName} in ${session.code}`
         : `not sent — ${r.status ? `${r.status} ` : ""}${r.reason}`;
     setSaveResult("publish", "failed", detail);
   }
@@ -210,71 +234,12 @@ async function saveLibraryEntry(
   }
 }
 
-saveColorInput.addEventListener("input", () => {
-  appState.saveColorTouched = true;
-  syncSaveDialog();
-});
-
-// The three things under More, each its own press (run 0036). None of them is
-// needed to send, and none of them happens unless it is pressed.
-saveProjectCopyBtn.addEventListener("click", () => {
-  const n = saveDesignNumber();
-  const text = projectFileText(
-    serializeProject(floors.floors, floors.northAngle, floors.orientationPreference)
-  );
-  const name = projectFileName(n);
-  downloadAs(URL.createObjectURL(new Blob([text], { type: "application/json" })), name, true);
-  setSaveResult("project", "written", `${name} saved — ${floors.floors.length} floor(s), ${text.length} bytes`);
-});
-
-saveUnitFileBtn.addEventListener("click", () => {
-  const n = saveDesignNumber();
-  const built = buildUnitExport(floors, unitNameFor(n), saveColorInput.value);
-  if (!built.ok) {
-    setSaveResult("unit", "failed", `not saved — ${built.reason}`);
-    return;
-  }
-  const text = unitFileText(built.file);
-  const name = unitFileName(n);
-  downloadAs(URL.createObjectURL(new Blob([text], { type: "application/json" })), name, true);
-  setSaveResult("unit", "written", `${name} saved — ${built.file.storeys.length} storey(s), ${text.length} bytes`);
-});
-
-saveLibraryBtn.addEventListener("click", () => {
-  const n = saveDesignNumber();
-  const color = saveColorInput.value;
-  // The library's own copy carries the library's name, so the row and the file
-  // it points at read the same (run 0043; `src/library/libraryNames.test.ts`
-  // checks that pair). The unit file a person DOWNLOADS is built beside this
-  // one with `unitNameFor` and is unchanged.
-  const built = buildUnitExport(floors, libraryNameFor(n), color);
-  if (!built.ok) {
-    setSaveResult("library", "failed", `not written — ${built.reason}`);
-    return;
-  }
-  void saveLibraryEntry(libraryNameFor(n), libraryIdFor(n), color, built.file);
-});
-saveGoBtn.addEventListener("click", () => {
-  if (appState.sendState === "sent") {
-    window.open(groupUrl(), "_blank", "noopener");
-    return;
-  }
-  // There is no group yet, so there is nowhere to send. The landing's join is
-  // where that is answered, and it is where the button goes (run 0036).
-  if (!whoLine(appState.session).ready) {
-    showLanding();
-    document.getElementById("landing-join")!.click();
-    return;
-  }
-  void runSend();
-});
-
 /** Nothing authored yet: one floor, nothing placed, no doors, no entrances. Used
  *  to decide whether an import has anything to destroy. */
 export function isEmptyProject(): boolean {
   return (
-    floors.floors.length <= 1 &&
-    floors.floors.every(
+    flat.floors.length <= 1 &&
+    flat.floors.every(
       (f) => f.store.instances.size === 0 && f.doors.length === 0 && f.entrances.length === 0
     )
   );
@@ -283,21 +248,10 @@ export function isEmptyProject(): boolean {
 /** Validate, confirm, then load — keeping the app's state intact on any failure.
  *  Returns true when a project was actually loaded (the unit browser closes
  *  itself only then; a declined confirm leaves it open). */
-/**
- * The id of the library entry whose copy is currently open, or null.
- *
- * The editor holds a COPY of a library flat and deliberately forgets where it
- * came from, so that saving it later adds a new entry rather than overwriting
- * one (see `onOpen` below). That is right for saving and wrong for deleting:
- * the library's Delete control has to refuse the flat on screen, and nothing
- * else in the app knows which one that is. So this records it, set only after a
- * library open succeeds and cleared here, at the one function every project
- * replacement goes through, which means any other import drops it.
- */
-appState.openLibraryUnitId = null;
-
 export function importProjectText(text: string): boolean {
-  appState.openLibraryUnitId = null;
+  // Every project replacement comes through here, so any import other than a
+  // library open drops the record of which library entry is on screen.
+  forgetOpenLibraryUnit();
   let parsed;
   try {
     parsed = parseProject(text);
@@ -335,7 +289,7 @@ export function importProjectText(text: string): boolean {
   try {
     clearValidation();
     selection.deselect();
-    skippedRooms = floors.loadProject(parsed.data).skipped;
+    skippedRooms = flat.loadProject(parsed.data).skipped;
     renderSidebar();
     syncNorthUI(); // a loaded file carries its own north — reflect it on the dial
     commitHistory(); // importing a project is an undoable action
@@ -387,13 +341,78 @@ export function readAndImport(file: File): Promise<boolean> {
 }
 
 // Hidden native file picker, driven by the sidebar's Import button.
-export const fileInput = document.createElement("input");
-fileInput.type = "file";
-fileInput.accept = ".json,application/json";
-fileInput.style.display = "none";
-fileInput.addEventListener("change", () => {
-  const file = fileInput.files?.[0];
-  if (file) readAndImport(file);
-  fileInput.value = ""; // allow re-importing the same file
-});
-document.body.appendChild(fileInput);
+export let fileInput: HTMLInputElement;
+
+/** Wire the send button and the three More buttons, and add the hidden file
+ *  picker. */
+export function initResults(): void {
+  saveColorInput.addEventListener("input", () => {
+    saveColorTouched = true;
+    syncSaveDialog();
+  });
+
+  // The three things under More, each its own press (run 0036). None of them is
+  // needed to send, and none of them happens unless it is pressed.
+  saveProjectCopyBtn.addEventListener("click", () => {
+    const n = saveDesignNumber();
+    const text = projectFileText(
+      serializeProject(flat.floors, flat.northAngle, flat.orientationPreference)
+    );
+    const name = projectFileName(n);
+    downloadAs(URL.createObjectURL(new Blob([text], { type: "application/json" })), name, true);
+    setSaveResult("project", "written", `${name} saved — ${flat.floors.length} floor(s), ${text.length} bytes`);
+  });
+
+  saveUnitFileBtn.addEventListener("click", () => {
+    const n = saveDesignNumber();
+    const built = buildUnitExport(flat, unitNameFor(n), saveColorInput.value);
+    if (!built.ok) {
+      setSaveResult("unit", "failed", `not saved — ${built.reason}`);
+      return;
+    }
+    const text = unitFileText(built.file);
+    const name = unitFileName(n);
+    downloadAs(URL.createObjectURL(new Blob([text], { type: "application/json" })), name, true);
+    setSaveResult("unit", "written", `${name} saved — ${built.file.storeys.length} storey(s), ${text.length} bytes`);
+  });
+
+  saveLibraryBtn.addEventListener("click", () => {
+    const n = saveDesignNumber();
+    const color = saveColorInput.value;
+    // The library's own copy carries the library's name, so the row and the file
+    // it points at read the same (run 0043; `src/library/libraryNames.test.ts`
+    // checks that pair). The unit file a person DOWNLOADS is built beside this
+    // one with `unitNameFor` and is unchanged.
+    const built = buildUnitExport(flat, libraryNameFor(n), color);
+    if (!built.ok) {
+      setSaveResult("library", "failed", `not written — ${built.reason}`);
+      return;
+    }
+    void saveLibraryEntry(libraryNameFor(n), libraryIdFor(n), color, built.file);
+  });
+  saveGoBtn.addEventListener("click", () => {
+    if (sendState === "sent") {
+      window.open(groupUrl(), "_blank", "noopener");
+      return;
+    }
+    // There is no group yet, so there is nowhere to send. The landing's join is
+    // where that is answered, and it is where the button goes (run 0036).
+    if (!whoLine(session).ready) {
+      showLanding();
+      document.getElementById("landing-join")!.click();
+      return;
+    }
+    void runSend();
+  });
+
+  fileInput = document.createElement("input");
+  fileInput.type = "file";
+  fileInput.accept = ".json,application/json";
+  fileInput.style.display = "none";
+  fileInput.addEventListener("change", () => {
+    const file = fileInput.files?.[0];
+    if (file) readAndImport(file);
+    fileInput.value = ""; // allow re-importing the same file
+  });
+  document.body.appendChild(fileInput);
+}

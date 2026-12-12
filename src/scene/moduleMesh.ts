@@ -46,8 +46,8 @@ export function buildModuleMesh(
   rotation: number,
   ghost = false,
   /** Wall height (world units) for a room shell — normally the floor's true
-   *  floor-to-floor height (`FloorManager.floorHeight`), passed in via
-   *  `ModuleStore.wallHeightProvider`. Falls back to the def's own nominal
+   *  floor-to-floor height (`Flat.floorHeightOf`), passed in via
+   *  `RoomsView.wallHeightProvider`. Falls back to the def's own nominal
    *  height when omitted (ghost preview, or any caller that doesn't care). */
   wallHeight?: number,
   /** Left/right footprint flip (mirror across local X, before rotation). Baked
@@ -95,7 +95,7 @@ export function buildModuleMesh(
     buildConnectorTile(group, def, rotation, material, edgeMaterial, mirrored);
   } else if (asShell) {
     // One glazing material per room group, reused across wall rebuilds. Windows
-    // themselves are added by the FloorManager rebuild pass (which knows the
+    // themselves are added by the FlatView rebuild pass (which knows the
     // floor's occupancy/entrances), fired synchronously right after placement —
     // so the initial shell is built plain and immediately re-walled with windows.
     group.userData.glassMaterial = makeGlassMaterial();
@@ -161,7 +161,7 @@ const GLASS_COLOR = 0x9fb8c8;
 /**
  * A translucent glazing material — ONE per room group (created here, stashed on
  * `group.userData.glassMaterial`, reused across wall rebuilds). Per-group (not
- * shared globally) for the same reason the wall material is: `Floor.setDimmed`
+ * shared globally) for the same reason the wall material is: `FloorView.setDimmed`
  * mutates `material.color`, so each floor/room needs its own instance. Carries
  * `userData.baseColor` so the dim fade restores/fades it from its own tint.
  */

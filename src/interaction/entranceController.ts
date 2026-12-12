@@ -29,6 +29,8 @@ export class EntranceController {
     private picker: Picker,
     private controls: OrbitControls,
     private getFloor: () => Floor,
+    /** The object the ghost is drawn into: floor 0's view group. */
+    private getLayer: () => THREE.Object3D,
     private onPlaced: () => void
   ) {
     window.addEventListener("pointermove", (e) => this.onMove(e));
@@ -112,7 +114,7 @@ export class EntranceController {
       floor.grid, this.candidate.cell, this.candidate.side, true,
       (anchor, next, side) => floor.canWidenEntrance(anchor, next, side)
     );
-    floor.group.add(this.preview);
+    this.getLayer().add(this.preview);
   }
 
   private clearPreview(): void {
