@@ -64,3 +64,4 @@ reports with no originating prompt. See `.claude/bridge/PROTOCOL.md`.
 | 0052 | 2026-12-12 | Placed rooms are data | complete | 0052-placed-rooms-are-data.report.md |
 | 0053 | 2026-12-12 | A floor is data | complete | 0053-a-floor-is-data.report.md |
 | 0054 | 2026-12-12 | The flat and its scene | complete | 0054-the-flat-and-its-scene.report.md |
+| 0055 | 2026-12-12 | appState has owners | complete | 0055-appstate-has-owners.report.md |
