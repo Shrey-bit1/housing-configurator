@@ -17,6 +17,23 @@
   `docs/rules-reference.html` to match the code, then rebuild the PDF via
   `python docs/build-pdf.py docs/rules-reference.html docs/rules-reference.pdf`.
 
+## How state and start-up work
+
+- Each piece of state has one owner file. Only the owner changes it; other
+  files read it or call the owner's functions. Add no new fields to
+  `appState`. PROJECT_STATE.md lists each state object with its owner.
+- A result worked out from other data is returned to the code that asked
+  for it. Store it only when working it out again would cost noticeable
+  time or work; then its owner keeps it and refreshes it when its inputs
+  change.
+- Loading a file only defines things. Anything a file must do at start-up
+  (create the app, add listeners, open a project from the address) goes in
+  an init function, and main.ts calls these in order. The start-up order
+  lives in one place.
+- When a run moves code and also changes what it does, it commits the move
+  first, checked to change nothing, and the change in its own commit after.
+  The report says which commit changed behaviour.
+
 ## Architectural conventions (do not violate without discussion)
 - Derive, don't store: cluster shells, stair holes, adjacency graph, wall heights
   are always recomputed from source-of-truth placement data, never serialized.

@@ -34,8 +34,13 @@ prepended to `PATH` (the `.claude/*.cmd` launchers do this).
 | `npm run dev:vite` | Vite alone on 5173: the editor works, the store does not |
 | `npm run build` | `tsc` then `vite build` into `dist/` |
 
-No tests in this repo. The browser suite (Playwright) lives in
-`bottom-up-design/tests/` and drives this app through `window.__app`.
+The browser suite (Playwright) lives in `bottom-up-design/tests/` and drives
+this app through `window.__app`. The one check here,
+`node scripts/check-flats.mjs`, opens every flat in `public/units/` and
+compares each `__app.summary()` with `scripts/check-flats.baseline.json`
+(`--update` rewrites it), in about 35 s; run it before and after a change.
+It reuses a dev server on 5173 (`CHECK_URL`) or starts Vite itself, and
+takes Playwright from `../bottom-up-design/node_modules`.
 
 Dev-only helpers (behind `import.meta.env.DEV`, so none ship):
 
@@ -182,5 +187,5 @@ and never deleted.
 
 ## Known gaps
 
-See `PENDING.md`: french windows missing from the unit export; no tests until
-the browser suite lands in `bottom-up-design/tests/`.
+See `PENDING.md`: french windows missing from the unit export; comments
+citing removed tests.
