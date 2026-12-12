@@ -102,7 +102,7 @@ Rest of `src/`:
 |---|---|
 | `core/` | the model, no DOM: grid, modules catalogue, `ModuleStore`, floors, stairs, doors, entrances, windows, expansion, adjacency graph, rules, project file, unit export, history, draft, flat state, save plan, words |
 | `interaction/` | pointer controllers (picker, drag-drop, selection, entrance, door, double height) |
-| `scene/` | three.js meshes and views (rooms, stairs, shells, doors, holes, cutaway, highlights, ghosts); `props/` furnishes rooms from `props/data/*.json` voxel props |
+| `scene/` | three.js meshes and views (placed rooms' objects in `roomsView.ts`, rooms, stairs, shells, doors, holes, cutaway, highlights, ghosts); `props/` furnishes rooms from `props/data/*.json` voxel props |
 | `ui/` | DOM widgets: palette, bubble-diagram `GraphView`, validation panel, compass dial, drag chrome, toast |
 | `library/` | unit library: manifest, ids, naming, browser |
 | `session/` | `session.ts` (client calls, session line), `store.ts` (the whole store handler) |
@@ -132,7 +132,11 @@ EntranceData { cx, cz, side }          DoorData { cx, cz, side, swing? }
 Optional fields are additive: older files load with defaults, no migration. In
 memory every room, module and stair is a `ModuleInstance`
 (`src/core/store.ts:12`: `id`, `def`, `origin`, `rotation`, `mirrored`,
-`doubleHeight`, `group`), owned by a floor's `ModuleStore`.
+`doubleHeight`; plain data), owned by a floor's `ModuleStore`. Its 3D object
+lives in the floor's `RoomsView` (`floor.rooms`, `src/scene/roomsView.ts`),
+which follows the store (`store.subscribe`, told before `onChange`) and adds,
+removes, rebuilds (rotation or mirror changed) or moves objects to match;
+`floor.rooms.objectOf(id)` gives one.
 
 Derived on every load and change, never stored: cluster shells, elastic
 expansion, wall heights, stair holes, windows and french windows, adjacency

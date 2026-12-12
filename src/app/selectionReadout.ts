@@ -103,12 +103,12 @@ export function initSelectionReadout(): void {
     (id) => {
       if (doubleHeightHovered && doubleHeightHovered !== id) {
         const prev = floors.active.store.instances.get(doubleHeightHovered);
-        if (prev) setHovered(prev.group, false, false);
+        if (prev) setHovered(floors.active.rooms.objectOf(prev.id), false, false);
       }
       doubleHeightHovered = id;
       if (id) {
         const inst = floors.active.store.instances.get(id);
-        if (inst) setHovered(inst.group, true, false);
+        if (inst) setHovered(floors.active.rooms.objectOf(inst.id), true, false);
       }
     }
   );

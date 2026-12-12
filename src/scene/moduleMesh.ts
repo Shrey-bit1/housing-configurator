@@ -47,7 +47,7 @@ export function buildModuleMesh(
   ghost = false,
   /** Wall height (world units) for a room shell — normally the floor's true
    *  floor-to-floor height (`FloorManager.floorHeight`), passed in via
-   *  `ModuleStore.wallHeightProvider`. Falls back to the def's own nominal
+   *  `RoomsView.wallHeightProvider`. Falls back to the def's own nominal
    *  height when omitted (ghost preview, or any caller that doesn't care). */
   wallHeight?: number,
   /** Left/right footprint flip (mirror across local X, before rotation). Baked

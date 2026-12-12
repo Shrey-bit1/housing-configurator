@@ -62,10 +62,10 @@ export class DoubleHeightController {
    *  connector, a stair or a piece of furniture reads as nothing here. */
   private roomAt(e: PointerEvent): string | null {
     const floor = this.getFloor();
-    const hit = this.picker.groupAt(e.clientX, e.clientY, floor.store.groups);
-    // `instanceFromObject` is the store's own hit → instance resolver, the same
+    const hit = this.picker.groupAt(e.clientX, e.clientY, floor.rooms.groups);
+    // `instanceFromObject` is the rooms view's hit → instance resolver, the same
     // one selection uses, so a click on a wall or a prop resolves to its room.
-    const inst = floor.store.instanceFromObject(hit);
+    const inst = floor.rooms.instanceFromObject(hit);
     if (!inst || inst.def.category !== "room" || inst.def.cluster) return null;
     return inst.id;
   }

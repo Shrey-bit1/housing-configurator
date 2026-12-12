@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { Grid, cellKey, CELL_SIZE, type Cell } from "./grid";
 import { ModuleStore } from "./store";
 import { GridView } from "../scene/gridView";
+import { RoomsView } from "../scene/roomsView";
 import { HoleView } from "../scene/holeView";
 import { EntranceView } from "../scene/entranceView";
 import { DoorView } from "../scene/doorView";
@@ -28,14 +29,16 @@ const EDGE_COLOR = 0x1a1a1a;
 
 /**
  * One level of the building. Each floor is fully self-contained: its own grid
- * (and occupancy map), its own ModuleStore (rooms + modules), its own grid
- * visual — all parented under a single {@link group} so the whole floor can be
+ * (and occupancy map), its own ModuleStore (rooms + modules, as data) and
+ * RoomsView (their 3D objects), its own grid visual — all parented under a single {@link group} so the whole floor can be
  * offset vertically and dimmed by transforming/styling that one group.
  */
 export class Floor {
   readonly group = new THREE.Group();
   readonly grid: Grid;
   readonly store: ModuleStore;
+  /** The placed rooms' 3D objects, following {@link store}. */
+  readonly rooms: RoomsView;
   readonly gridView: GridView;
   /** Renders stairwell openings cut into this floor's plate by stairs below. */
   readonly holeView: HoleView;
@@ -83,7 +86,8 @@ export class Floor {
 
   constructor(readonly id: number, cols: number, rows: number) {
     this.grid = new Grid(cols, rows);
-    this.store = new ModuleStore(this.group, this.grid);
+    this.store = new ModuleStore(this.grid);
+    this.rooms = new RoomsView(this.group, this.grid, this.store);
     this.gridView = new GridView(this.group, this.grid);
     this.holeView = new HoleView(this.group, this.grid);
     this.entranceView = new EntranceView(this.group, this.grid);
@@ -356,8 +360,9 @@ export class Floor {
     this.dimmed = dimmed; // remembered so rebuilt seed outlines re-apply it
     // Per-instance rooms/modules: fall back to the room colour.
     for (const inst of this.store.instances.values()) {
-      fade(inst.group, dimmed, inst.def.color);
-      hideProps(inst.group, dimmed);
+      const group = this.rooms.objectOf(inst.id);
+      fade(group, dimmed, inst.def.color);
+      hideProps(group, dimmed);
     }
     // Merged connector-cluster walls: their materials carry their own baseColor.
     fade(this.clusterGroup, dimmed, EDGE_COLOR);

@@ -70,13 +70,14 @@ export function initInteraction(): void {
   groupGhost = new GroupGhostPreview(f0.group, f0.grid);
   picker = new Picker(canvas, camera, f0.grid, groundPlane);
 
-  dragDrop = new DragDropController(canvas, picker, ghost, f0.store, controls, commitHistory);
+  dragDrop = new DragDropController(canvas, picker, ghost, f0.store, f0.rooms, controls, commitHistory);
   selection = new SelectionController(
     canvas,
     picker,
     ghost,
     groupGhost,
     f0.store,
+    f0.rooms,
     controls,
     dragDrop,
     commitHistory,

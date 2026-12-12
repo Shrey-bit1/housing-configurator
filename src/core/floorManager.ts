@@ -149,7 +149,7 @@ export class FloorManager {
     };
     // A new/rebuilt room shell builds its walls directly at the floor's true
     // height — no post-build rescale (see rebuildWalls()).
-    floor.store.wallHeightProvider = () => this.floorHeight(floor);
+    floor.rooms.wallHeightProvider = () => this.floorHeight(floor);
     // A room may only claim the volume above it if that volume is free. The
     // grid cannot see across floors, so the check lives here, and it returns
     // the obstructing cells rather than a boolean so the refusal can name them.
@@ -297,8 +297,9 @@ export class FloorManager {
       const height = this.floorHeight(floor);
       for (const inst of floor.store.instances.values()) {
         if (inst.def.category !== "stair") continue;
-        inst.group.scale.y = 1;
-        rebuildStairRise(inst.group, inst.def, inst.rotation, inst.mirrored, height);
+        const group = floor.rooms.objectOf(inst.id);
+        group.scale.y = 1;
+        rebuildStairRise(group, inst.def, inst.rotation, inst.mirrored, height);
       }
     }
   }
@@ -397,7 +398,7 @@ export class FloorManager {
         const roomHeight =
           inst.doubleHeight && above ? height + this.floorHeight(above) : height;
         rebuildRoomWalls(
-          inst.group, inst.def, inst.rotation, roomHeight, localWindows, inst.mirrored,
+          floor.rooms.objectOf(inst.id), inst.def, inst.rotation, roomHeight, localWindows, inst.mirrored,
           roomDoors.get(inst.id), // LOCAL door-edge keys for this room (or undefined)
           elastic
             ? cells.map((c) => ({ cx: c.cx - inst.origin.cx, cz: c.cz - inst.origin.cz }))
@@ -496,12 +497,13 @@ export class FloorManager {
       for (const inst of floor.store.instances.values()) {
         if (inst.def.category !== "room" || inst.def.cluster) continue;
         const stripped = on && !isWet(inst.def);
-        for (const child of inst.group.children)
+        const group = floor.rooms.objectOf(inst.id);
+        for (const child of group.children)
           if (child.userData.props) child.visible = !stripped;
         // Colour goes through `baseColor`, which the dim pass already treats as
         // authoritative (floor.ts `fade`), so the view composes with dimming and
         // with the cutaway instead of fighting them for the same material.
-        const mat = inst.group.userData.material as THREE.Material | undefined;
+        const mat = group.userData.material as THREE.Material | undefined;
         if (mat) {
           const tint = INTERFACE_TINT_BEDROOMS && isBedroom(inst.def);
           if (stripped) mat.userData.baseColor = tint ? BEDROOM_TINT : OPEN_PLATE;
@@ -576,7 +578,8 @@ export class FloorManager {
         // has nothing to say about them and leaves them exactly as placed.
         if (inst.def.category !== "room") continue;
         const stripped = on && !this.isFixedLayer(inst.def);
-        for (const child of inst.group.children) {
+        const group = floor.rooms.objectOf(inst.id);
+        for (const child of group.children) {
           if (child.userData.isWall) {
             child.userData.structureHidden = stripped;
             child.visible = !stripped;
@@ -584,7 +587,7 @@ export class FloorManager {
             child.visible = !stripped;
           }
         }
-        const mat = inst.group.userData.material as THREE.Material | undefined;
+        const mat = group.userData.material as THREE.Material | undefined;
         if (mat) {
           if (stripped) mat.userData.baseColor = STRUCTURE_PLATE;
           else delete mat.userData.baseColor;
@@ -831,7 +834,9 @@ export class FloorManager {
     const f = this.active;
     this.deps.picker.grid = f.grid;
     this.deps.dragDrop.store = f.store;
+    this.deps.dragDrop.rooms = f.rooms;
     this.deps.selection.store = f.store;
+    this.deps.selection.rooms = f.rooms;
     this.deps.ghost.grid = f.grid;
     this.deps.ghost.parent = f.group;
     this.deps.ghost.store = f.store; // cross-floor stair validity for the ghost
@@ -903,7 +908,7 @@ export class FloorManager {
     for (const f of this.floors) {
       if (!f.visible) continue;
       for (const inst of f.store.instances.values()) {
-        box.union(new THREE.Box3().setFromObject(inst.group));
+        box.union(new THREE.Box3().setFromObject(f.rooms.objectOf(inst.id)));
         any = true;
       }
       if (f.clusterGroup.children.length > 0) {

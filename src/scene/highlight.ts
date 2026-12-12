@@ -33,7 +33,7 @@ function resolveNodeMaterials(floors: Floor[], id: string): THREE.MeshStandardMa
 
   const inst = floor.store.instances.get(rawId);
   if (inst) {
-    const mat = inst.group.userData.material as THREE.MeshStandardMaterial | undefined;
+    const mat = floor.rooms.objectOf(rawId).userData.material as THREE.MeshStandardMaterial | undefined;
     return mat ? [mat] : [];
   }
 
