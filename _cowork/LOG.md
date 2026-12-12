@@ -60,3 +60,4 @@ reports with no originating prompt. See `.claude/bridge/PROTOCOL.md`.
 | 0048 | 2026-12-11 | A clean repo, a short state file, and main.ts in pieces | complete | 0048-a-clean-repo.report.md |
 | 0049 | 2026-12-11 | Old tests out, the dev hook ready for a browser suite | complete | 0049-old-tests-out-dev-hook-ready.report.md |
 | 0050 | 2026-12-12 | The rules, and one check for every run | complete | 0050-the-rules-and-one-check.report.md |
+| 0051 | 2026-12-12 | Start-up in one place | complete | 0051-start-up-in-one-place.report.md |
