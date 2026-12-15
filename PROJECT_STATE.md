@@ -26,7 +26,9 @@ Screen flow: landing → step 01 "Draw your flat" → step 02 "Send it".
 ## How to run it
 
 Node is at `C:\Program Files\nodejs`; shells opened before its install need it
-prepended to `PATH` (the `.claude/*.cmd` launchers do this).
+prepended to `PATH` (the `.claude/*.cmd` launchers do this). Under npm 12,
+`allowScripts` in `package.json` lets only esbuild's install script run
+(pinned per version; re-approve after an upgrade).
 
 | Command | What it does |
 |---|---|

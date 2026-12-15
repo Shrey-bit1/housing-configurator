@@ -16,6 +16,12 @@ store. In the building app, set the Store field to the same address.
 `npm run dev:vite` is plain Vite on 5173, with no store, for working on the
 editor alone.
 
+npm 12 runs a dependency's install script only if `allowScripts` in
+`package.json` lists it. Only esbuild's is allowed (Vite needs its binary);
+netlify-cli, sharp and unix-dgram stay blocked, and nothing here needs them.
+The entries are pinned to a version, so after an esbuild upgrade run
+`npm install-scripts approve esbuild` again.
+
 To walk the whole journey you need a group with people already in it:
 
 ```bash
