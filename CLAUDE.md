@@ -20,8 +20,7 @@
 ## How state and start-up work
 
 - Each piece of state has one owner file. Only the owner changes it; other
-  files read it or call the owner's functions. Add no new fields to
-  `appState`. PROJECT_STATE.md lists each state object with its owner.
+  files read it or call the owner's functions. PROJECT_STATE.md lists each state object with its owner.
 - A result worked out from other data is returned to the code that asked
   for it. Store it only when working it out again would cost noticeable
   time or work; then its owner keeps it and refreshes it when its inputs

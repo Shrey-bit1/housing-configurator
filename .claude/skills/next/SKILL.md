@@ -1,15 +1,32 @@
 ---
 name: next
 description: Run the next queued prompt from the Cowork bridge inbox
-argument-hint: [id — optional, defaults to oldest queued]
+argument-hint: [id | all — optional, defaults to oldest queued]
 disable-model-invocation: true
-allowed-tools: Read, Write, Edit, Glob, Grep, Bash(mv:*), Bash(git rev-parse:*), Bash(git branch:*), Bash(git status:*), PowerShell(Move-Item *), PowerShell(git *)
+allowed-tools: Read, Write, Edit, Glob, Grep, Bash(mv:*), Bash(git rev-parse:*), Bash(git branch:*), Bash(git status:*), PowerShell(Move-Item *), PowerShell(git *), Bash(git add:*), Bash(git commit:*), Bash(npx tsc --noEmit), Bash(npm run build), Task
 ---
 
 # Run the next bridge prompt
 
 Read `.claude/bridge/PROTOCOL.md` first if you have not already this session. It
 defines numbering, slugs, and the file formats. Follow it exactly.
+
+## 0. `/next all`
+
+If the argument is `all`, run every queued prompt in id order, one after another:
+
+- Run each prompt in its own fresh subagent (Task tool), told to follow this
+  skill, steps 1 to 4, for that one id. A fresh context per prompt keeps a long
+  chain from running out of room.
+- Before the bridge commit (step 4.5), the run also commits its own code
+  changes, explicit paths only, so the next prompt starts from a clean tree.
+  Where the prompt gives commit instructions, follow them.
+- After each run, read its report. Stop the chain and name the id that stopped
+  it if the status is not `complete`, if `npx tsc --noEmit` or `npm run build`
+  failed, or if the working tree is not clean.
+- Never push.
+- When the inbox is empty or the chain stops, reply with one line per run: id,
+  status, report path.
 
 ## 1. Pick the prompt
 
@@ -85,7 +102,8 @@ padding.
    describing something else. Naming `_cowork/` gets every bridge file without
    reaching outside it.
 
-   Changes outside `_cowork/` are left uncommitted on purpose. If the run changed
+   Changes outside `_cowork/` are left uncommitted on purpose (except under
+   `/next all`, see section 0). If the run changed
    code, those changes stay in the working tree so a person reads them and commits
    them deliberately. Committing is where this stops; pushing is a separate decision
    that belongs to whoever is watching the run.
